@@ -10,7 +10,7 @@ import { useTimetableStore } from '../src/stores/useTimetableStore';
 import { useGamificationStore } from '../src/stores/useGamificationStore';
 import { useFocusStore } from '../src/stores/useFocusStore';
 import { useLanguageStore } from '../src/stores/useLanguageStore';
-import { LiveThemeBackdrop } from '../src/components/common/LiveThemeBackdrop';
+import { InteractiveSpiderOverlay, LiveThemeBackdrop } from '../src/components/common/LiveThemeBackdrop';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -143,6 +143,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           </Stack>
         </ThemeProvider>
+        <InteractiveSpiderOverlay />
       </View>
     </SafeAreaProvider>
   );
