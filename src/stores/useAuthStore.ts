@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import {
   createUserWithEmailAndPassword,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile as fbUpdateProfile,
 } from 'firebase/auth';
@@ -48,6 +50,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   initializeAuth: async () => {
     if (isFirebaseConfigured && auth) {
+      try {
+        await getRedirectResult(auth);
+      } catch {
+        // Ignore redirect errors on initial load
+      }
       onAuthStateChanged(auth, async (fbUser) => {
         if (fbUser) {
           const remoteProfile = await fetchUserProfileFromFirestore(fbUser.uid);
@@ -206,21 +213,29 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     try {
       if (isFirebaseConfigured && auth) {
         const provider = new GoogleAuthProvider();
-        const cred = await signInWithPopup(auth, provider);
-        const fbUser = cred.user;
-        const remote = await fetchUserProfileFromFirestore(fbUser.uid);
-        const profile: UserProfile = remote || {
-          id: fbUser.uid,
-          email: fbUser.email || '',
-          fullName: fbUser.displayName || 'Student',
-          avatarUrl: fbUser.photoURL || undefined,
-          createdAt: new Date().toISOString(),
-        };
-        if (!remote) {
-          await saveUserProfileToFirestore(profile);
+        try {
+          const cred = await signInWithPopup(auth, provider);
+          const fbUser = cred.user;
+          const remote = await fetchUserProfileFromFirestore(fbUser.uid);
+          const profile: UserProfile = remote || {
+            id: fbUser.uid,
+            email: fbUser.email || '',
+            fullName: fbUser.displayName || 'Student',
+            avatarUrl: fbUser.photoURL || undefined,
+            createdAt: new Date().toISOString(),
+          };
+          if (!remote) {
+            await saveUserProfileToFirestore(profile);
+          }
+          set({ user: profile, isAuthenticated: true, isLoading: false });
+          return { success: true };
+        } catch (popupErr: any) {
+          if (popupErr?.code === 'auth/popup-blocked') {
+            await signInWithRedirect(auth, provider);
+            return { success: true };
+          }
+          throw popupErr;
         }
-        set({ user: profile, isAuthenticated: true, isLoading: false });
-        return { success: true };
       }
       set({ isLoading: false });
       return {
