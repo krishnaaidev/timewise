@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { create } from 'zustand';
 import { useThemeStore } from '../../stores/useThemeStore';
 
@@ -258,7 +258,28 @@ export const LiveThemeBackdrop: React.FC = () => {
             </Svg>
           </View>
 
-          {/* Parallax Moving & Tall Apartment Buildings Skyline (Reaching up to Header) with Blinking Lights */}
+          {/* 3D Far Skyline Layer (Atmospheric Depth) */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.skylineFar,
+              { width: '200%', flexDirection: 'row', transform: [{ translateX: orb2X }] },
+            ]}
+          >
+            {[0, 1].map((copyIdx) => (
+              <Svg key={`far-${copyIdx}`} width="50%" height="100%" viewBox="0 0 400 320" preserveAspectRatio="none">
+                <Rect x="20" y="30" width="52" height="290" fill="#0B1222" />
+                <Polygon points="72,30 86,38 86,320 72,320" fill="#060A14" />
+                <Rect x="115" y="18" width="60" height="302" fill="#0C1426" />
+                <Polygon points="175,18 190,26 190,320 175,320" fill="#070B16" />
+                <Rect x="235" y="48" width="58" height="272" fill="#0B1222" />
+                <Polygon points="293,48 308,56 308,320 293,320" fill="#060A14" />
+                <Rect x="340" y="24" width="50" height="296" fill="#0C1426" />
+              </Svg>
+            ))}
+          </Animated.View>
+
+          {/* 3D Near Extruded Apartment Buildings Skyline with Blinking Lights */}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -268,60 +289,60 @@ export const LiveThemeBackdrop: React.FC = () => {
           >
             {[0, 1].map((copyIdx) => (
               <Svg key={copyIdx} width="50%" height="100%" viewBox="0 0 400 320" preserveAspectRatio="none">
-                {/* Left Tall Apartment */}
-                <Rect x="4" y="10" width="68" height="310" fill="#131C33" stroke="#263459" strokeWidth="1.2" />
-                <Rect x="14" y="28" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
-                <Rect x="32" y="28" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.8 : 0.2} />
-                <Rect x="50" y="28" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.35} />
-                <Rect x="14" y="62" width="10" height="16" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.8 : 0.25} />
-                <Rect x="32" y="62" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.2 : 0.85} />
-                <Rect x="50" y="62" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.8 : 0.2} />
-                <Rect x="14" y="96" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
-                <Rect x="50" y="96" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.3} />
-                <Rect x="14" y="132" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.75 : 0.2} />
-                <Rect x="32" y="132" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
-                <Rect x="14" y="168" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.25} />
-                <Rect x="50" y="168" width="10" height="16" fill="#E11D48" fillOpacity={blinkStep === 1 ? 0.8 : 0.25} />
-                <Rect x="32" y="206" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
+                {/* Left Tall 3D Apartment (Front + Shaded 3D Side Wall + Roof) */}
+                <Rect x="4" y="16" width="60" height="304" fill="#15203B" stroke="#2D3E6B" strokeWidth="1" />
+                <Polygon points="64,16 78,24 78,320 64,320" fill="#0A1020" stroke="#1E2B4D" strokeWidth="1" />
+                <Polygon points="4,16 18,8 78,24 64,16" fill="#23335C" />
+                <Rect x="12" y="32" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.9 : 0.25} />
+                <Rect x="29" y="32" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.85 : 0.2} />
+                <Rect x="46" y="32" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.9 : 0.35} />
+                <Rect x="12" y="64" width="10" height="15" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.85 : 0.25} />
+                <Rect x="29" y="64" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.2 : 0.9} />
+                <Rect x="46" y="64" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.85 : 0.2} />
+                <Rect x="12" y="98" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.9 : 0.25} />
+                <Rect x="46" y="98" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.9 : 0.3} />
+                <Rect x="12" y="134" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.8 : 0.2} />
+                <Rect x="29" y="134" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.9 : 0.25} />
+                <Rect x="12" y="172" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.9 : 0.25} />
+                <Rect x="46" y="172" width="10" height="15" fill="#E11D48" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
 
-                {/* Mid-Left Apartment */}
-                <Rect x="78" y="42" width="54" height="278" fill="#0F172A" stroke="#263459" strokeWidth="1.2" />
-                <Rect x="88" y="60" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.85 : 0.2} />
-                <Rect x="108" y="60" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.3} />
-                <Rect x="88" y="96" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
-                <Rect x="108" y="132" width="10" height="16" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.8 : 0.25} />
-                <Rect x="88" y="172" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.8 : 0.25} />
-                <Rect x="108" y="210" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
+                {/* Mid-Left 3D Apartment */}
+                <Rect x="84" y="48" width="48" height="272" fill="#10182E" stroke="#263459" strokeWidth="1" />
+                <Polygon points="132,48 144,56 144,320 132,320" fill="#080D1A" stroke="#1A2542" strokeWidth="1" />
+                <Rect x="92" y="66" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.9 : 0.2} />
+                <Rect x="112" y="66" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.9 : 0.3} />
+                <Rect x="92" y="102" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.9 : 0.2} />
+                <Rect x="112" y="138" width="10" height="15" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.85 : 0.25} />
+                <Rect x="92" y="178" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
 
-                {/* Center Apartment */}
-                <Rect x="140" y="70" width="115" height="250" fill="#11192E" stroke="#263459" strokeWidth="1.2" />
-                <Rect x="155" y="90" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
-                <Rect x="188" y="90" width="14" height="16" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.8 : 0.25} />
-                <Rect x="222" y="90" width="14" height="16" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
-                <Rect x="155" y="130" width="14" height="16" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.8 : 0.2} />
-                <Rect x="222" y="130" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
-                <Rect x="188" y="170" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
-                <Rect x="155" y="210" width="14" height="16" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.8 : 0.25} />
+                {/* Center 3D Apartment */}
+                <Rect x="150" y="74" width="102" height="246" fill="#131C36" stroke="#293A66" strokeWidth="1" />
+                <Polygon points="252,74 266,84 266,320 252,320" fill="#090E1C" stroke="#1E2B4D" strokeWidth="1" />
+                <Rect x="162" y="94" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.9 : 0.25} />
+                <Rect x="194" y="94" width="14" height="16" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
+                <Rect x="226" y="94" width="14" height="16" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.9 : 0.2} />
+                <Rect x="162" y="134" width="14" height="16" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.85 : 0.2} />
+                <Rect x="226" y="134" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.9 : 0.25} />
+                <Rect x="194" y="174" width="14" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.9 : 0.25} />
 
-                {/* Mid-Right Apartment */}
-                <Rect x="262" y="34" width="58" height="286" fill="#0F172A" stroke="#263459" strokeWidth="1.2" />
-                <Rect x="274" y="54" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.25} />
-                <Rect x="294" y="54" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
-                <Rect x="274" y="94" width="10" height="16" fill="#E11D48" fillOpacity={blinkStep === 1 ? 0.8 : 0.25} />
-                <Rect x="294" y="134" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
-                <Rect x="274" y="176" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.8 : 0.2} />
+                {/* Mid-Right 3D Apartment */}
+                <Rect x="270" y="38" width="50" height="282" fill="#10182E" stroke="#263459" strokeWidth="1" />
+                <Polygon points="320,38 332,46 332,320 320,320" fill="#080D1A" stroke="#1A2542" strokeWidth="1" />
+                <Rect x="280" y="58" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.9 : 0.25} />
+                <Rect x="300" y="58" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.9 : 0.2} />
+                <Rect x="280" y="98" width="10" height="15" fill="#E11D48" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
+                <Rect x="300" y="138" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.9 : 0.25} />
 
-                {/* Right Tall Apartment + Water Tower */}
-                <Rect x="326" y="8" width="70" height="312" fill="#131C33" stroke="#263459" strokeWidth="1.2" />
-                <Rect x="348" y="0" width="24" height="8" fill="#1E293B" stroke="#334155" strokeWidth="1" />
-                <Rect x="338" y="28" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.3} />
-                <Rect x="356" y="28" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.85 : 0.2} />
-                <Rect x="374" y="28" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
-                <Rect x="338" y="64" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.85 : 0.2} />
-                <Rect x="374" y="64" width="10" height="16" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.8 : 0.25} />
-                <Rect x="356" y="100" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.3} />
-                <Rect x="338" y="138" width="10" height="16" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
-                <Rect x="374" y="178" width="10" height="16" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.8 : 0.25} />
+                {/* Right Tall 3D Apartment + Water Tower */}
+                <Rect x="336" y="14" width="58" height="306" fill="#15203B" stroke="#2D3E6B" strokeWidth="1" />
+                <Polygon points="394,14 406,22 406,320 394,320" fill="#0A1020" stroke="#1E2B4D" strokeWidth="1" />
+                <Rect x="352" y="2" width="24" height="12" fill="#1E293B" stroke="#334155" strokeWidth="1" />
+                <Rect x="344" y="34" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.9 : 0.3} />
+                <Rect x="360" y="34" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.9 : 0.2} />
+                <Rect x="376" y="34" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.9 : 0.25} />
+                <Rect x="344" y="70" width="10" height="15" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.9 : 0.2} />
+                <Rect x="376" y="70" width="10" height="15" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
+                <Rect x="360" y="106" width="10" height="15" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.9 : 0.3} />
               </Svg>
             ))}
           </Animated.View>
@@ -584,6 +605,15 @@ const styles = StyleSheet.create({
     top: 0,
     right: 0,
   },
+  skylineFar: {
+    position: 'absolute',
+    top: 65,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    opacity: 0.55,
+    zIndex: 0,
+  },
   skylineBottom: {
     position: 'absolute',
     top: 85,
@@ -647,13 +677,22 @@ export const InteractiveSpiderOverlay: React.FC = () => {
   if (liveMotion !== 'spiderman') return null;
 
   // True pendulum swing around the top tip of the rope (anchored to the building!)
+  // True pendulum swing + 3D banking around the top anchor on the building
   const swingAngle = swingPhase.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: ['42deg', '0deg', '-42deg'],
+    outputRange: ['38deg', '0deg', '-38deg'],
+  });
+  const bank3DY = swingPhase.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['-22deg', '0deg', '22deg'],
   });
   const jumpArcY = swingPhase.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: [-18, 0, -18],
+    outputRange: [-28, 8, -28],
+  });
+  const depthScale = swingPhase.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0.92, 1.08, 0.92],
   });
 
   const handleCutRope = () => {
@@ -681,65 +720,96 @@ export const InteractiveSpiderOverlay: React.FC = () => {
         pointerEvents="box-none"
         style={{
           position: 'absolute',
-          top: -275, // puts pivot (y=380) at y=105 on the tall apartment building!
+          top: -275,
           alignSelf: 'center',
-          width: 120,
+          width: 220,
           height: 760,
           opacity: 0.98,
           transform: [
+            { perspective: 900 },
             { translateY: isFalling ? fallY : jumpArcY },
-            { rotate: isFalling ? '32deg' : swingAngle },
+            { rotate: isFalling ? '36deg' : swingAngle },
+            { rotateY: isFalling ? '0deg' : bank3DY },
+            { scale: isFalling ? 1 : depthScale },
           ],
         }}
       >
-        <View style={{ position: 'absolute', top: 380, left: 0, width: 120, height: 380 }} pointerEvents="box-none">
-          <Svg width="120" height="380" viewBox="0 0 120 380">
-            {/* Fixed Web Anchor Node on Building + Taut Rope */}
+        <View style={{ position: 'absolute', top: 380, left: 0, width: 220, height: 380 }} pointerEvents="box-none">
+          <Svg width="220" height="380" viewBox="0 0 220 380">
+            <Defs>
+              <RadialGradient id="spideySuit3D" cx="40%" cy="35%" r="65%">
+                <Stop offset="0%" stopColor="#FB7185" />
+                <Stop offset="55%" stopColor="#E11D48" />
+                <Stop offset="100%" stopColor="#881337" />
+              </RadialGradient>
+              <LinearGradient id="spideyBlue3D" x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor="#3B82F6" />
+                <Stop offset="100%" stopColor="#1E3A8A" />
+              </LinearGradient>
+            </Defs>
+
+            {/* BOTH HANDS Shooting & Gripping Two Silk Web Lines Anchored to Buildings */}
             {!isFalling && (
               <>
-                <Circle cx="64" cy="4" r="5" fill="#F8FAFC" fillOpacity="0.9" />
-                <Line x1="64" y1="4" x2="64" y2="250" stroke="#F8FAFC" strokeWidth="2.4" strokeOpacity="0.92" />
+                <Circle cx="76" cy="6" r="5" fill="#F8FAFC" fillOpacity="0.9" />
+                <Circle cx="144" cy="6" r="5" fill="#F8FAFC" fillOpacity="0.9" />
+                <Line x1="76" y1="6" x2="72" y2="246" stroke="#F8FAFC" strokeWidth="2.3" strokeOpacity="0.9" />
+                <Line x1="144" y1="6" x2="148" y2="246" stroke="#F8FAFC" strokeWidth="2.3" strokeOpacity="0.9" />
               </>
             )}
-            <Path d="M64,250 L58,272" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
-            <Circle cx="64" cy="250" r="4.5" fill="#E11D48" />
-            <Path d="M52,278 L28,290 L18,284" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Circle cx="18" cy="284" r="4" fill="#E11D48" />
-            <Path d="M48,272 L68,272 L64,306 L48,306 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
-            <Path d="M48,276 L53,276 L52,304 L48,304 Z" fill="#1D4ED8" />
-            <Path d="M63,276 L68,276 L64,304 L60,304 Z" fill="#1D4ED8" />
-            <Circle cx="57" cy="286" r="3" fill="#090E1A" />
-            <Circle cx="60" cy="260" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
-            <Polygon points="53,257 59,259 55,262" fill="#FFFFFF" />
-            <Polygon points="67,257 61,259 65,262" fill="#FFFFFF" />
-            <Path d="M60,305 L78,318 L70,340" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M74,329 L70,342 L78,344" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M51,305 L36,326 L24,342" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M31,333 L24,343 L18,340" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+
+            {/* Left Raised Arm Holding Left Web */}
+            <Path d="M98,274 L80,258 L72,246" stroke="url(#spideySuit3D)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Circle cx="72" cy="246" r="4.5" fill="#E11D48" />
+
+            {/* Right Raised Arm Holding Right Web */}
+            <Path d="M122,274 L140,258 L148,246" stroke="url(#spideySuit3D)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Circle cx="148" cy="246" r="4.5" fill="#E11D48" />
+
+            {/* 3D Volumetric Torso (Red & Blue Suit) */}
+            <Path d="M97,270 L123,270 L118,308 L102,308 Z" fill="url(#spideySuit3D)" stroke="#1E3A8A" strokeWidth="1.8" />
+            <Path d="M97,274 L103,274 L104,306 L100,306 Z" fill="url(#spideyBlue3D)" />
+            <Path d="M117,274 L123,274 L120,306 L116,306 Z" fill="url(#spideyBlue3D)" />
+            <Circle cx="110" cy="285" r="3.2" fill="#090E1A" />
+
+            {/* 3D Shaded Masked Head with White Angular Lenses */}
+            <Circle cx="110" cy="257" r="12" fill="url(#spideySuit3D)" stroke="#090E1A" strokeWidth="1.4" />
+            <Polygon points="102,254 109,256 105,260" fill="#FFFFFF" />
+            <Polygon points="118,254 111,256 115,260" fill="#FFFFFF" />
+
+            {/* Bent Jumping Left Leg */}
+            <Path d="M104,307 L86,324 L94,344" stroke="url(#spideyBlue3D)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M90,334 L94,346 L86,348" stroke="url(#spideySuit3D)" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+
+            {/* Bent Jumping Right Leg */}
+            <Path d="M116,307 L134,322 L126,342" stroke="url(#spideyBlue3D)" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M130,332 L126,344 L134,346" stroke="url(#spideySuit3D)" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           </Svg>
 
+          {/* Left & Right Rope Cut Hitboxes */}
           {!isFalling && (
             <Pressable
               onPress={handleCutRope}
               style={{
                 position: 'absolute',
                 top: 0,
-                left: 38,
-                width: 52,
-                height: 245,
+                left: 58,
+                width: 108,
+                height: 242,
                 ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
               }}
             />
           )}
 
+          {/* Spider-Man Body Pause/Resume Hitbox */}
           <Pressable
             onPress={togglePause}
             style={{
               position: 'absolute',
-              top: 245,
-              left: 10,
-              width: 96,
-              height: 130,
+              top: 242,
+              left: 60,
+              width: 100,
+              height: 120,
               ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
             }}
           />
