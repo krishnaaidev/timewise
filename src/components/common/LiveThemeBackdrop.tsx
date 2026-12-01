@@ -102,6 +102,11 @@ export const LiveThemeBackdrop: React.FC = () => {
   const kenBurnsScale = phaseA.interpolate({ inputRange: [0, 1], outputRange: [1.0, 1.12] });
   const kenBurnsX = phaseB.interpolate({ inputRange: [0, 1], outputRange: [-18, 18] });
 
+  // Spider-Man Web Swing arc from Apartment A (left) to Apartment B (right)
+  const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-130, 0, 130] });
+  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-20, 42, 65, 42, -20] });
+  const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['22deg', '0deg', '-22deg'] });
+
   const baseOpacity = mode === 'dark' ? 0.24 : 0.18;
 
   // Custom Live Wallpaper (User Image / GIF / URL)
@@ -184,6 +189,111 @@ export const LiveThemeBackdrop: React.FC = () => {
             ))}
           </Svg>
         </Animated.View>
+      )}
+
+      {/* 3B. SPIDER-MAN NYC: Apartments + Corner Webs + Red Spider Swinging Building-to-Building */}
+      {liveMotion === 'spiderman' && (
+        <>
+          {/* Corner Spiderwebs */}
+          <View style={styles.webCornerTopLeft}>
+            <Svg width="190" height="190" viewBox="0 0 120 120">
+              <Line x1="0" y1="0" x2="110" y2="22" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
+              <Line x1="0" y1="0" x2="92" y2="62" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
+              <Line x1="0" y1="0" x2="62" y2="92" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
+              <Line x1="0" y1="0" x2="22" y2="110" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
+              <Path d="M35,7 Q30,22 22,28 Q16,33 7,35" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.32" />
+              <Path d="M68,14 Q58,42 42,54 Q30,62 14,68" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.28" />
+              <Path d="M98,20 Q84,58 60,76 Q44,88 20,98" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.22" />
+            </Svg>
+          </View>
+
+          <View style={styles.webCornerTopRight}>
+            <Svg width="180" height="180" viewBox="0 0 120 120">
+              <Line x1="120" y1="0" x2="10" y2="25" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.28" />
+              <Line x1="120" y1="0" x2="32" y2="68" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.28" />
+              <Line x1="120" y1="0" x2="68" y2="95" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.28" />
+              <Path d="M84,9 Q90,26 100,32 Q108,36 114,38" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.28" />
+              <Path d="M52,16 Q64,46 82,58 Q96,66 110,72" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.24" />
+            </Svg>
+          </View>
+
+          {/* Apartment Buildings Skyline at Bottom */}
+          <View style={styles.skylineBottom}>
+            <Svg width="100%" height="210" viewBox="0 0 400 150" preserveAspectRatio="none">
+              {/* Left Tall Apartment */}
+              <Rect x="4" y="20" width="68" height="130" fill="#131C33" stroke="#263459" strokeWidth="1" />
+              <Rect x="14" y="34" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+              <Rect x="32" y="34" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
+              <Rect x="50" y="34" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+              <Rect x="14" y="56" width="10" height="12" fill="#E11D48" fillOpacity="0.35" />
+              <Rect x="32" y="56" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
+              <Rect x="50" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.25" />
+              <Rect x="14" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.35" />
+              <Rect x="50" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+
+              {/* Mid-Left Apartment */}
+              <Rect x="78" y="48" width="54" height="102" fill="#0F172A" stroke="#263459" strokeWidth="1" />
+              <Rect x="88" y="60" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+              <Rect x="108" y="60" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+              <Rect x="88" y="84" width="10" height="12" fill="#FBBF24" fillOpacity="0.35" />
+
+              {/* Center Lower Rooftop */}
+              <Rect x="140" y="78" width="115" height="72" fill="#11192E" stroke="#263459" strokeWidth="1" />
+              <Rect x="155" y="92" width="14" height="12" fill="#FBBF24" fillOpacity="0.35" />
+              <Rect x="188" y="92" width="14" height="12" fill="#E11D48" fillOpacity="0.35" />
+              <Rect x="222" y="92" width="14" height="12" fill="#38BDF8" fillOpacity="0.3" />
+
+              {/* Mid-Right Apartment */}
+              <Rect x="262" y="42" width="58" height="108" fill="#0F172A" stroke="#263459" strokeWidth="1" />
+              <Rect x="274" y="56" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+              <Rect x="294" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+              <Rect x="274" y="80" width="10" height="12" fill="#E11D48" fillOpacity="0.35" />
+
+              {/* Right Tall Apartment */}
+              <Rect x="326" y="16" width="70" height="134" fill="#131C33" stroke="#263459" strokeWidth="1" />
+              <Rect x="338" y="32" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+              <Rect x="356" y="32" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
+              <Rect x="374" y="32" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
+              <Rect x="338" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+              <Rect x="374" y="56" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
+              <Rect x="356" y="80" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+            </Svg>
+          </View>
+
+          {/* Moving Red Spider Swinging on Silk Web Between Apartments */}
+          <Animated.View
+            style={[
+              styles.spiderSwinger,
+              {
+                transform: [
+                  { translateX: swingX },
+                  { translateY: swingY },
+                  { rotate: swingTilt },
+                ],
+              },
+            ]}
+          >
+            <Svg width="90" height="170" viewBox="0 0 90 170">
+              {/* Web Silk Thread */}
+              <Line x1="45" y1="0" x2="45" y2="108" stroke="#F8FAFC" strokeWidth="1.6" strokeOpacity="0.7" />
+              {/* Red & Black Spider Emblem / Body */}
+              <Circle cx="45" cy="116" r="9" fill="#E11D48" stroke="#090E1A" strokeWidth="1.5" />
+              <Circle cx="45" cy="130" r="12" fill="#E11D48" stroke="#090E1A" strokeWidth="1.5" />
+              {/* Spider Eyes */}
+              <Polygon points="39,112 43,115 40,117" fill="#FFFFFF" />
+              <Polygon points="51,112 47,115 50,117" fill="#FFFFFF" />
+              {/* 8 Articulated Spider Legs */}
+              <Path d="M36,118 L20,104 L12,116" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M35,123 L16,120 L10,134" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M35,129 L18,136 L14,150" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M37,135 L25,148 L22,162" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M54,118 L70,104 L78,116" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M55,123 L74,120 L80,134" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M55,129 L72,136 L76,150" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <Path d="M53,135 L65,148 L68,162" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            </Svg>
+          </Animated.View>
+        </>
       )}
 
       {/* 4. MARVEL HEROES UNIVERSE */}
@@ -424,5 +534,28 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -20,
     left: -20,
+  },
+  webCornerTopLeft: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  webCornerTopRight: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+  },
+  skylineBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    opacity: 0.72,
+  },
+  spiderSwinger: {
+    position: 'absolute',
+    top: 40,
+    alignSelf: 'center',
+    opacity: 0.85,
   },
 });

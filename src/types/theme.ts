@@ -21,6 +21,7 @@ export type LiveMotionPreset =
   | 'drift'
   | 'waves'
   | 'constellation'
+  | 'spiderman'
   | 'marvel'
   | 'doraemon'
   | 'sinchan'

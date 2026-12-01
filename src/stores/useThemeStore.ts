@@ -20,19 +20,22 @@ export interface CharacterThemeMeta {
   primary: string;
   accent: string;
   bgTint: string;
+  surfaceTint: string;
+  borderTint: string;
   mode: 'dark' | 'light';
 }
 
 export const CHARACTER_LIVE_THEMES: CharacterThemeMeta[] = [
-  { id: 'marvel', name: 'Marvel Heroes', subtitle: 'Arc Reactor, Shield & Lightning', primary: '#E11D48', accent: '#F59E0B', bgTint: '#110B14', mode: 'dark' },
-  { id: 'doraemon', name: 'Doraemon World', subtitle: '4D Pocket Bell & Copter', primary: '#0EA5E9', accent: '#FACC15', bgTint: '#F0F9FF', mode: 'light' },
-  { id: 'sinchan', name: 'Shinchan Vibes', subtitle: 'Action Mask & Crayon Stars', primary: '#EF4444', accent: '#FBBF24', bgTint: '#FFFBEB', mode: 'light' },
-  { id: 'oggy', name: 'Oggy & Roaches', subtitle: 'Electric Blue & Zany Chaos', primary: '#2563EB', accent: '#84CC16', bgTint: '#0B132B', mode: 'dark' },
-  { id: 'cinderella', name: 'Cinderella Royal', subtitle: 'Glass Slipper & Fairy Dust', primary: '#38BDF8', accent: '#C084FC', bgTint: '#0F172A', mode: 'dark' },
-  { id: 'barbie', name: 'Barbie Dream', subtitle: 'Hot Pink & Sparkle Diamonds', primary: '#EC4899', accent: '#F472B6', bgTint: '#FFF1F7', mode: 'light' },
-  { id: 'batman', name: 'Batman Gotham', subtitle: 'Bat Signal & Night Rain', primary: '#F59E0B', accent: '#64748B', bgTint: '#090A0F', mode: 'dark' },
-  { id: 'harry_potter', name: 'Harry Potter', subtitle: 'Golden Snitch & Spell Sparks', primary: '#B91C1C', accent: '#FBBF24', bgTint: '#160D0E', mode: 'dark' },
-  { id: 'wednesday', name: 'Wednesday', subtitle: 'Nevermore Moon & Ravens', primary: '#8B5CF6', accent: '#A1A1AA', bgTint: '#09090B', mode: 'dark' },
+  { id: 'spiderman', name: 'Spider-Man NYC', subtitle: 'Web-Swinging Across Apartments', primary: '#E11D48', accent: '#3B82F6', bgTint: '#090E1A', surfaceTint: '#11192E', borderTint: '#263459', mode: 'dark' },
+  { id: 'marvel', name: 'Marvel Heroes', subtitle: 'Stark Tower, Shield & Repulsors', primary: '#DC2626', accent: '#F59E0B', bgTint: '#120A12', surfaceTint: '#1D111E', borderTint: '#3D223B', mode: 'dark' },
+  { id: 'doraemon', name: 'Doraemon World', subtitle: 'Sky Clouds & Flying Copter', primary: '#0284C7', accent: '#FACC15', bgTint: '#EBF8FF', surfaceTint: '#FFFFFF', borderTint: '#BAE6FD', mode: 'light' },
+  { id: 'sinchan', name: 'Shinchan Vibes', subtitle: 'Neighborhood Rooftops & Stars', primary: '#EF4444', accent: '#F59E0B', bgTint: '#FFFBEB', surfaceTint: '#FFFFFF', borderTint: '#FDE68A', mode: 'light' },
+  { id: 'oggy', name: 'Oggy & Roaches', subtitle: 'Zany House & Bouncing Chaos', primary: '#2563EB', accent: '#84CC16', bgTint: '#0B132B', surfaceTint: '#142142', borderTint: '#263B6E', mode: 'dark' },
+  { id: 'cinderella', name: 'Cinderella Royal', subtitle: 'Castle Spires & Fairy Dust', primary: '#38BDF8', accent: '#C084FC', bgTint: '#0F172A', surfaceTint: '#182440', borderTint: '#2E436E', mode: 'dark' },
+  { id: 'barbie', name: 'Barbie Dream', subtitle: 'Dreamhouse Pink & Sparkles', primary: '#DB2777', accent: '#F472B6', bgTint: '#FFF0F6', surfaceTint: '#FFFFFF', borderTint: '#FBCFE8', mode: 'light' },
+  { id: 'batman', name: 'Batman Gotham', subtitle: 'Gotham Skyline & Bat-Signal', primary: '#F59E0B', accent: '#64748B', bgTint: '#08090D', surfaceTint: '#12151E', borderTint: '#262C3D', mode: 'dark' },
+  { id: 'harry_potter', name: 'Harry Potter', subtitle: 'Hogwarts Towers & Golden Snitch', primary: '#B91C1C', accent: '#FBBF24', bgTint: '#140B0D', surfaceTint: '#211216', borderTint: '#45242B', mode: 'dark' },
+  { id: 'wednesday', name: 'Wednesday', subtitle: 'Nevermore Moon & Ravens', primary: '#8B5CF6', accent: '#A1A1AA', bgTint: '#09090B', surfaceTint: '#141418', borderTint: '#2B2B36', mode: 'dark' },
 ];
 
 interface ThemeStoreState {
@@ -156,6 +159,9 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
       colors: {
         ...base.colors,
         background: meta.bgTint,
+        surface: meta.surfaceTint,
+        card: meta.surfaceTint,
+        border: meta.borderTint,
         primary: meta.primary,
         primaryAccent: meta.accent,
         accent: meta.accent,

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useThemeStore } from '../../stores/useThemeStore';
+import { CHARACTER_LIVE_THEMES, useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
 import { useFocusStore } from '../../stores/useFocusStore';
 
@@ -23,6 +23,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({ visibl
   const router = useRouter();
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const setThemeId = useThemeStore((s) => s.setThemeId);
+  const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
   const setViewMode = useTimetableStore((s) => s.setViewMode);
   const startTimer = useFocusStore((s) => s.startTimer);
 
@@ -40,6 +41,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({ visibl
     { id: 'cmd-th-mid', label: 'Theme: Midnight OLED', icon: 'color-palette-outline', action: () => setThemeId('midnight') },
     { id: 'cmd-th-mat', label: 'Theme: Matcha Zen', icon: 'color-palette-outline', action: () => setThemeId('matcha') },
     { id: 'cmd-th-cyb', label: 'Theme: Cyberpunk Neon', icon: 'color-palette-outline', action: () => setThemeId('cyberpunk') },
+    ...CHARACTER_LIVE_THEMES.map((ct) => ({
+      id: `cmd-live-${ct.id}`,
+      label: `Live Theme: ${ct.name}`,
+      icon: 'color-wand-outline',
+      action: () => applyCharacterLiveTheme(ct.id),
+    })),
   ];
 
   const filtered = commands.filter((c) =>

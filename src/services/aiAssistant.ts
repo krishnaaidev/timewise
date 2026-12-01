@@ -114,12 +114,35 @@ export function parseNaturalLanguageCommand(
     }
   }
 
-  // 2. Theme Suggestion query (#31)
+  // 2. Character / Live Theme Switching by Name (Spiderman, Batman, Doraemon, etc.)
+  const characterThemeMatches: { keywords: string[]; id: string; label: string }[] = [
+    { keywords: ['spiderman', 'spider-man', 'spider man', 'spidey'], id: 'spiderman', label: 'Spider-Man NYC' },
+    { keywords: ['marvel', 'ironman', 'iron man', 'avengers'], id: 'marvel', label: 'Marvel Heroes' },
+    { keywords: ['doraemon'], id: 'doraemon', label: 'Doraemon World' },
+    { keywords: ['shinchan', 'sinchan'], id: 'sinchan', label: 'Shinchan Vibes' },
+    { keywords: ['oggy', 'cockroach'], id: 'oggy', label: 'Oggy & Roaches' },
+    { keywords: ['cinderella', 'cindrella'], id: 'cinderella', label: 'Cinderella Royal' },
+    { keywords: ['barbie'], id: 'barbie', label: 'Barbie Dream' },
+    { keywords: ['batman', 'gotham'], id: 'batman', label: 'Batman Gotham' },
+    { keywords: ['harry potter', 'hogwarts', 'wizarding'], id: 'harry_potter', label: 'Harry Potter' },
+    { keywords: ['wednesday', 'nevermore'], id: 'wednesday', label: 'Wednesday' },
+  ];
+
+  for (const ct of characterThemeMatches) {
+    if (ct.keywords.some((kw) => lower.includes(kw))) {
+      return {
+        text: `Switched your entire workspace to the **${ct.label}** live animated theme!`,
+        emotion: 'happy',
+        themeSuggestion: ct.id,
+      };
+    }
+  }
+
+  // 2B. Generic Theme Suggestion query (#31)
   if (lower.includes('theme') || lower.includes('color')) {
     return {
-      text: 'Based on your evening study pattern, I recommend **Midnight OLED** or **Matcha Zen** to reduce eye strain!',
+      text: 'Try typing any character name like "Spiderman", "Batman", "Doraemon", "Harry Potter", or "Wednesday" to transform the entire theme!',
       emotion: 'encouraging',
-      themeSuggestion: 'matcha',
     };
   }
 

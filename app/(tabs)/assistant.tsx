@@ -32,6 +32,7 @@ interface ChatMessage {
 
 export default function AssistantScreen() {
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
   const subjects = useTimetableStore((s) => s.subjects);
   const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
   const createException = useTimetableStore((s) => s.createException);
@@ -66,6 +67,10 @@ export default function AssistantScreen() {
       getScheduleForDate,
       subjects
     );
+
+    if (aiRes.themeSuggestion) {
+      applyCharacterLiveTheme(aiRes.themeSuggestion as any);
+    }
 
     const aiMsg: ChatMessage = {
       id: `a-${Date.now() + 1}`,
