@@ -1,0 +1,295 @@
+import { addDays, format } from 'date-fns';
+import {
+  EffectiveSlot,
+  OverrideType,
+  Subject,
+} from '../types/timetable';
+import {
+  formatDisplayTime,
+  minutesToTime,
+  timeToMinutes,
+} from '../utils/time';
+
+export type VoicePersonality = 'supportive' | 'energetic' | 'calm';
+
+export interface ProposedScheduleChange {
+  id: string;
+  description: string;
+  date: string;
+  recurringSlotId?: string;
+  overrideType: OverrideType;
+  oldTimeLabel?: string;
+  newStartTime?: string;
+  newEndTime?: string;
+  newSubjectId?: string;
+  subjectName: string;
+  reason: string;
+}
+
+export interface AiResponse {
+  text: string;
+  emotion: 'happy' | 'encouraging' | 'alert' | 'playful';
+  proposedChange?: ProposedScheduleChange;
+  freeSlots?: { startTime: string; endTime: string; durationMins: number }[];
+  themeSuggestion?: string;
+}
+
+const MOTIVATIONAL_QUOTES = [
+  'Small consistent study blocks beat all-nighters every single time!',
+  'Every focused 25-minute hourglass session compounds your mastery.',
+  'Future you is already thanking you for showing up today.',
+  'Discipline is choosing between what you want now and what you want most.',
+];
+
+const EASTER_EGGS: Record<string, string> = {
+  'chai': '☕ Chai break detected! Remember: Hydrate + 10 min stretch = peak brainpower!',
+  'bunk': '👀 Bunking? I will not snitch, but your streak flame might get nervous! 🔥',
+  'hello': 'Hey there! Ready to crush today’s timetable? Ask me in English or Hinglish!',
+  'hi': 'Namaste! Tell me what changed in your schedule—e.g. "Kal viva 2 ghante delay hai".',
+  'motivation': `💡 ${MOTIVATIONAL_QUOTES[0]}`,
+};
+
+export function getRandomMotivationalQuote(): string {
+  return MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)];
+}
+
+/**
+ * Finds free gaps of >= minGapMinutes between 08:00 and 20:00 on a given day.
+ */
+export function suggestFreeSlots(
+  slots: EffectiveSlot[],
+  minGapMinutes = 45
+): { startTime: string; endTime: string; durationMins: number }[] {
+  const dayStart = 8 * 60;
+  const dayEnd = 20 * 60;
+  const sorted = [...slots].sort(
+    (a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime)
+  );
+
+  const gaps: { startTime: string; endTime: string; durationMins: number }[] = [];
+  let cursor = dayStart;
+
+  for (const slot of sorted) {
+    const sStart = timeToMinutes(slot.startTime);
+    const sEnd = timeToMinutes(slot.endTime);
+    if (sStart - cursor >= minGapMinutes) {
+      gaps.push({
+        startTime: minutesToTime(cursor),
+        endTime: minutesToTime(sStart),
+        durationMins: sStart - cursor,
+      });
+    }
+    cursor = Math.max(cursor, sEnd);
+  }
+
+  if (dayEnd - cursor >= minGapMinutes) {
+    gaps.push({
+      startTime: minutesToTime(cursor),
+      endTime: minutesToTime(dayEnd),
+      durationMins: dayEnd - cursor,
+    });
+  }
+
+  return gaps.slice(0, 3);
+}
+
+/**
+ * Natural Language Parser for English + Hinglish commands (#26, #27, #28, #86, #108)
+ */
+export function parseNaturalLanguageCommand(
+  input: string,
+  todayDate: string,
+  getScheduleForDate: (date: string) => { slots: EffectiveSlot[] },
+  subjects: Subject[]
+): AiResponse {
+  const clean = input.trim();
+  const lower = clean.toLowerCase();
+
+  // 1. Check Easter Eggs (#108)
+  for (const [key, reply] of Object.entries(EASTER_EGGS)) {
+    if (lower === key || lower.includes(` ${key}`) || lower.startsWith(`${key} `)) {
+      if (key === 'chai' || key === 'bunk' || key === 'motivation' || lower.length < 10) {
+        return { text: reply, emotion: 'playful' };
+      }
+    }
+  }
+
+  // 2. Theme Suggestion query (#31)
+  if (lower.includes('theme') || lower.includes('color')) {
+    return {
+      text: 'Based on your evening study pattern, I recommend **Midnight OLED** or **Matcha Zen** to reduce eye strain!',
+      emotion: 'encouraging',
+      themeSuggestion: 'matcha',
+    };
+  }
+
+  // 3. Determine target date ("kal" / "tomorrow" vs "aaj" / "today")
+  const isTomorrow = lower.includes('kal') || lower.includes('tomorrow');
+  const targetDate = isTomorrow
+    ? format(addDays(new Date(todayDate + 'T00:00:00'), 1), 'yyyy-MM-dd')
+    : todayDate;
+
+  const daySchedule = getScheduleForDate(targetDate);
+
+  // 4. Free-slot suggestion (#28)
+  if (lower.includes('free') || lower.includes('khali') || lower.includes('gap')) {
+    const gaps = suggestFreeSlots(daySchedule.slots);
+    if (gaps.length === 0) {
+      return {
+        text: `Your schedule on ${targetDate} is packed! Try a 15-minute micro-review before bed.`,
+        emotion: 'alert',
+      };
+    }
+    const formatted = gaps
+      .map((g) => `• ${formatDisplayTime(g.startTime)} – ${formatDisplayTime(g.endTime)} (${g.durationMins}m)`)
+      .join('\n');
+    return {
+      text: `Here are your best free study slots on ${targetDate}:\n${formatted}`,
+      emotion: 'happy',
+      freeSlots: gaps,
+    };
+  }
+
+  // 5. Match target subject or slot
+  let matchedSlot: EffectiveSlot | undefined = daySchedule.slots.find((slot) => {
+    const sub = subjects.find((s) => s.id === slot.subjectId);
+    if (!sub) return false;
+    return (
+      lower.includes(sub.shortCode.toLowerCase()) ||
+      lower.includes(sub.name.toLowerCase()) ||
+      (lower.includes('viva') && (slot.slotType === 'lab' || slot.notes?.toLowerCase().includes('viva'))) ||
+      (lower.includes('lab') && slot.slotType === 'lab')
+    );
+  });
+
+  if (!matchedSlot && daySchedule.slots.length > 0) {
+    matchedSlot = daySchedule.slots[0];
+  }
+
+  // 6. Cancel intent
+  if (lower.includes('cancel') || lower.includes('nahi hai') || lower.includes('off')) {
+    if (!matchedSlot) {
+      return {
+        text: `No scheduled slots found on ${targetDate} to cancel.`,
+        emotion: 'alert',
+      };
+    }
+    const sub = subjects.find((s) => s.id === matchedSlot!.subjectId);
+    return {
+      text: `Got it! I prepared a one-time cancellation preview for ${targetDate}. Review & confirm below:`,
+      emotion: 'encouraging',
+      proposedChange: {
+        id: `prop-${Date.now()}`,
+        description: `Cancel ${sub?.name || 'Class'} on ${targetDate}`,
+        date: targetDate,
+        recurringSlotId: matchedSlot.originalSlotId,
+        overrideType: 'cancel',
+        oldTimeLabel: `${formatDisplayTime(matchedSlot.startTime)} – ${formatDisplayTime(matchedSlot.endTime)}`,
+        subjectName: sub?.name || 'Class',
+        reason: clean,
+      },
+    };
+  }
+
+  // 7. Delay / Postpone intent (e.g., "Kal viva 2 ghante delay hai")
+  if (lower.includes('delay') || lower.includes('postpone') || lower.includes('late') || lower.includes('shift')) {
+    if (!matchedSlot) {
+      return {
+        text: `I couldn't find a matching slot on ${targetDate} to reschedule.`,
+        emotion: 'alert',
+      };
+    }
+
+    // Parse hours or minutes
+    let deltaMins = 60; // default 1 hour
+    const hrMatch = lower.match(/(\d+)\s*(ghante|ghanta|hour|hr|hrs|h)/);
+    const minMatch = lower.match(/(\d+)\s*(min|mins|minute|minutes|m)/);
+    if (hrMatch) {
+      deltaMins = parseInt(hrMatch[1], 10) * 60;
+    } else if (minMatch) {
+      deltaMins = parseInt(minMatch[1], 10);
+    }
+
+    const newStart = minutesToTime(timeToMinutes(matchedSlot.startTime) + deltaMins);
+    const newEnd = minutesToTime(timeToMinutes(matchedSlot.endTime) + deltaMins);
+    const sub = subjects.find((s) => s.id === matchedSlot!.subjectId);
+
+    return {
+      text: `Samajh gaya! Shifting **${sub?.name || 'your class'}** by **+${deltaMins} mins** ONLY for **${targetDate}** (next week stays unchanged). Please confirm:`,
+      emotion: 'happy',
+      proposedChange: {
+        id: `prop-${Date.now()}`,
+        description: `Reschedule ${sub?.shortCode || 'Slot'} (+${deltaMins}m)`,
+        date: targetDate,
+        recurringSlotId: matchedSlot.originalSlotId,
+        overrideType: 'reschedule',
+        oldTimeLabel: `${formatDisplayTime(matchedSlot.startTime)} – ${formatDisplayTime(matchedSlot.endTime)}`,
+        newStartTime: newStart,
+        newEndTime: newEnd,
+        subjectName: sub?.name || 'Class',
+        reason: clean,
+      },
+    };
+  }
+
+  // 8. Ad-hoc slot intent
+  if (lower.includes('add') || lower.includes('jod') || lower.includes('extra')) {
+    const matchedSub =
+      subjects.find(
+        (s) =>
+          lower.includes(s.shortCode.toLowerCase()) ||
+          lower.includes(s.name.toLowerCase())
+      ) || subjects[0];
+
+    return {
+      text: `Ready to add a one-time **${matchedSub.name}** session on **${targetDate}** from 4:00 PM to 5:00 PM. Confirm below:`,
+      emotion: 'happy',
+      proposedChange: {
+        id: `prop-${Date.now()}`,
+        description: `Add ${matchedSub.shortCode} Ad-Hoc Session`,
+        date: targetDate,
+        overrideType: 'adhoc',
+        newStartTime: '16:00',
+        newEndTime: '17:00',
+        newSubjectId: matchedSub.id,
+        subjectName: matchedSub.name,
+        reason: clean,
+      },
+    };
+  }
+
+  return {
+    text: `I can help manage your schedule! Try saying:\n• "Kal viva 2 ghante delay hai"\n• "Cancel DAA today"\n• "Find free slots today"\n• "Add extra AI study session tomorrow"`,
+    emotion: 'encouraging',
+  };
+}
+
+/**
+ * Cross-platform Text-to-Speech (#85, #104, #109)
+ */
+export async function speakText(text: string, personality: VoicePersonality = 'supportive') {
+  const cleanText = text.replace(/\*\*/g, '').replace(/[•💡☕👀🔥]/g, '');
+  const pitch = personality === 'energetic' ? 1.15 : personality === 'calm' ? 0.9 : 1.0;
+  const rate = personality === 'energetic' ? 1.08 : personality === 'calm' ? 0.92 : 1.0;
+
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.pitch = pitch;
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore
+    }
+    return;
+  }
+
+  try {
+    // @ts-ignore optional native dependency
+    const Speech = await import('expo-speech');
+    Speech.speak(cleanText, { pitch, rate });
+  } catch {
+    // Ignore
+  }
+}
