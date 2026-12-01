@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs, useRouter, usePathname } from 'expo-router';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
@@ -111,28 +112,43 @@ export default function TabsLayout() {
 
       {/* Main Content + Persistent Mini Hourglass */}
       <View style={styles.mainArea}>
-        <View style={{ flex: 1 }}>
-          <Tabs
-            screenOptions={{
-              headerShown: false,
-              tabBarStyle: showSidebar
-                ? { display: 'none' }
-                : {
-                    backgroundColor: colors.surface,
-                    borderTopColor: colors.border,
-                    borderTopWidth: 1,
-                    height: 62,
-                    paddingBottom: 8,
-                    paddingTop: 6,
-                  },
-              tabBarActiveTintColor: colors.primary,
-              tabBarInactiveTintColor: colors.textSecondary,
-              tabBarLabelStyle: {
-                fontSize: 10,
-                fontWeight: '600',
+        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+          <ThemeProvider
+            value={{
+              ...DefaultTheme,
+              dark: currentTheme.mode === 'dark',
+              colors: {
+                ...DefaultTheme.colors,
+                background: 'transparent',
+                card: colors.surface,
+                text: colors.text,
+                border: colors.border,
+                primary: colors.primary,
               },
             }}
           >
+            <Tabs
+              sceneContainerStyle={{ backgroundColor: 'transparent' }}
+              screenOptions={{
+                headerShown: false,
+                tabBarStyle: showSidebar
+                  ? { display: 'none' }
+                  : {
+                      backgroundColor: colors.surface,
+                      borderTopColor: colors.border,
+                      borderTopWidth: 1,
+                      height: 62,
+                      paddingBottom: 8,
+                      paddingTop: 6,
+                    },
+                tabBarActiveTintColor: colors.primary,
+                tabBarInactiveTintColor: colors.textSecondary,
+                tabBarLabelStyle: {
+                  fontSize: 10,
+                  fontWeight: '600',
+                },
+              }}
+            >
             <Tabs.Screen
               name="index"
               options={{
@@ -187,7 +203,8 @@ export default function TabsLayout() {
                 ),
               }}
             />
-          </Tabs>
+            </Tabs>
+          </ThemeProvider>
         </View>
 
         <MiniHourglass />

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useThemeStore } from '../src/stores/useThemeStore';
@@ -85,15 +86,30 @@ export default function RootLayout() {
           style={currentTheme.mode === 'dark' ? 'light' : 'dark'}
           backgroundColor={currentTheme.colors.background}
         />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: 'transparent' },
+        <ThemeProvider
+          value={{
+            ...DefaultTheme,
+            dark: currentTheme.mode === 'dark',
+            colors: {
+              ...DefaultTheme.colors,
+              background: 'transparent',
+              card: currentTheme.colors.surface,
+              text: currentTheme.colors.text,
+              border: currentTheme.colors.border,
+              primary: currentTheme.colors.primary,
+            },
           }}
         >
-          <Stack.Screen name="auth" options={{ headerShown: false }} />
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: 'transparent' },
+            }}
+          >
+            <Stack.Screen name="auth" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
+        </ThemeProvider>
       </View>
     </SafeAreaProvider>
   );

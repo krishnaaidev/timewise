@@ -41,13 +41,13 @@ export const LiveThemeBackdrop: React.FC = () => {
       Animated.sequence([
         Animated.timing(phaseA, {
           toValue: 1,
-          duration: 12000,
+          duration: liveMotion === 'spiderman' ? 4500 : 12000,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: useNative,
         }),
         Animated.timing(phaseA, {
           toValue: 0,
-          duration: 12000,
+          duration: liveMotion === 'spiderman' ? 4500 : 12000,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: useNative,
         }),
@@ -103,9 +103,9 @@ export const LiveThemeBackdrop: React.FC = () => {
   const kenBurnsX = phaseB.interpolate({ inputRange: [0, 1], outputRange: [-18, 18] });
 
   // Spider-Man Web Swing arc from Apartment A (left) to Apartment B (right)
-  const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-130, 0, 130] });
-  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-20, 42, 65, 42, -20] });
-  const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['22deg', '0deg', '-22deg'] });
+  const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-220, 0, 220] });
+  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [10, 80, 110, 80, 10] });
+  const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['26deg', '0deg', '-26deg'] });
 
   const baseOpacity = mode === 'dark' ? 0.24 : 0.18;
 
@@ -550,12 +550,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    opacity: 0.72,
+    opacity: 0.92,
   },
   spiderSwinger: {
     position: 'absolute',
-    top: 40,
+    bottom: 120,
     alignSelf: 'center',
-    opacity: 0.85,
+    opacity: 0.95,
   },
 });
