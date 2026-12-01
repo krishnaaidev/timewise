@@ -102,10 +102,11 @@ export const LiveThemeBackdrop: React.FC = () => {
   const kenBurnsScale = phaseA.interpolate({ inputRange: [0, 1], outputRange: [1.0, 1.12] });
   const kenBurnsX = phaseB.interpolate({ inputRange: [0, 1], outputRange: [-18, 18] });
 
-  // Spider-Man Web Swing arc from Apartment A (left) to Apartment B (right)
-  const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-220, 0, 220] });
-  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-45, 5, 25, 5, -45] });
-  const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['26deg', '0deg', '-26deg'] });
+  // Spider-Man Web Swing arc + Parallax City Scroll
+  const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-180, 0, 180] });
+  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-35, 10, 28, 10, -35] });
+  const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['22deg', '0deg', '-22deg'] });
+  const cityScrollX = spinVal.interpolate({ inputRange: [0, 1], outputRange: [0, -400] });
 
   const baseOpacity = mode === 'dark' ? 0.24 : 0.18;
 
@@ -230,50 +231,58 @@ export const LiveThemeBackdrop: React.FC = () => {
             </Svg>
           </View>
 
-          {/* Apartment Buildings Skyline at Bottom */}
-          <View style={styles.skylineBottom}>
-            <Svg width="100%" height="210" viewBox="0 0 400 150" preserveAspectRatio="none">
-              {/* Left Tall Apartment */}
-              <Rect x="4" y="20" width="68" height="130" fill="#131C33" stroke="#263459" strokeWidth="1" />
-              <Rect x="14" y="34" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-              <Rect x="32" y="34" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
-              <Rect x="50" y="34" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-              <Rect x="14" y="56" width="10" height="12" fill="#E11D48" fillOpacity="0.35" />
-              <Rect x="32" y="56" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
-              <Rect x="50" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.25" />
-              <Rect x="14" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.35" />
-              <Rect x="50" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+          {/* Parallax Moving Apartment Buildings Skyline at Bottom */}
+          <Animated.View
+            style={[
+              styles.skylineBottom,
+              { width: '200%', flexDirection: 'row', transform: [{ translateX: cityScrollX }] },
+            ]}
+          >
+            {[0, 1].map((copyIdx) => (
+              <Svg key={copyIdx} width="50%" height="260" viewBox="0 0 400 180" preserveAspectRatio="none">
+                {/* Left Tall Apartment */}
+                <Rect x="4" y="15" width="68" height="165" fill="#131C33" stroke="#263459" strokeWidth="1" />
+                <Rect x="14" y="30" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="32" y="30" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+                <Rect x="50" y="30" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="14" y="54" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
+                <Rect x="32" y="54" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+                <Rect x="50" y="54" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
+                <Rect x="14" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
+                <Rect x="50" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
 
-              {/* Mid-Left Apartment */}
-              <Rect x="78" y="48" width="54" height="102" fill="#0F172A" stroke="#263459" strokeWidth="1" />
-              <Rect x="88" y="60" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-              <Rect x="108" y="60" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-              <Rect x="88" y="84" width="10" height="12" fill="#FBBF24" fillOpacity="0.35" />
+                {/* Mid-Left Apartment */}
+                <Rect x="78" y="45" width="54" height="135" fill="#0F172A" stroke="#263459" strokeWidth="1" />
+                <Rect x="88" y="58" width="10" height="12" fill="#38BDF8" fillOpacity="0.38" />
+                <Rect x="108" y="58" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="88" y="84" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
 
-              {/* Center Lower Rooftop */}
-              <Rect x="140" y="78" width="115" height="72" fill="#11192E" stroke="#263459" strokeWidth="1" />
-              <Rect x="155" y="92" width="14" height="12" fill="#FBBF24" fillOpacity="0.35" />
-              <Rect x="188" y="92" width="14" height="12" fill="#E11D48" fillOpacity="0.35" />
-              <Rect x="222" y="92" width="14" height="12" fill="#38BDF8" fillOpacity="0.3" />
+                {/* Center Apartment */}
+                <Rect x="140" y="70" width="115" height="110" fill="#11192E" stroke="#263459" strokeWidth="1" />
+                <Rect x="155" y="86" width="14" height="12" fill="#FBBF24" fillOpacity="0.4" />
+                <Rect x="188" y="86" width="14" height="12" fill="#E11D48" fillOpacity="0.4" />
+                <Rect x="222" y="86" width="14" height="12" fill="#38BDF8" fillOpacity="0.35" />
 
-              {/* Mid-Right Apartment */}
-              <Rect x="262" y="42" width="58" height="108" fill="#0F172A" stroke="#263459" strokeWidth="1" />
-              <Rect x="274" y="56" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-              <Rect x="294" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-              <Rect x="274" y="80" width="10" height="12" fill="#E11D48" fillOpacity="0.35" />
+                {/* Mid-Right Apartment */}
+                <Rect x="262" y="38" width="58" height="142" fill="#0F172A" stroke="#263459" strokeWidth="1" />
+                <Rect x="274" y="52" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="294" y="52" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+                <Rect x="274" y="78" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
 
-              {/* Right Tall Apartment */}
-              <Rect x="326" y="16" width="70" height="134" fill="#131C33" stroke="#263459" strokeWidth="1" />
-              <Rect x="338" y="32" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
-              <Rect x="356" y="32" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
-              <Rect x="374" y="32" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
-              <Rect x="338" y="56" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-              <Rect x="374" y="56" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
-              <Rect x="356" y="80" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-            </Svg>
-          </View>
+                {/* Right Tall Apartment + Water Tower */}
+                <Rect x="326" y="10" width="70" height="170" fill="#131C33" stroke="#263459" strokeWidth="1" />
+                <Rect x="348" y="0" width="24" height="10" fill="#1E293B" stroke="#334155" strokeWidth="1" />
+                <Rect x="338" y="28" width="10" height="12" fill="#FBBF24" fillOpacity="0.55" />
+                <Rect x="356" y="28" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
+                <Rect x="374" y="28" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
+                <Rect x="338" y="54" width="10" height="12" fill="#38BDF8" fillOpacity="0.4" />
+                <Rect x="374" y="54" width="10" height="12" fill="#E11D48" fillOpacity="0.45" />
+                <Rect x="356" y="80" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+              </Svg>
+            ))}
+          </Animated.View>
 
-          {/* Human Movie-Style Spider-Man Swinging on Silk Web Between Apartments */}
+          {/* Human Movie-Style Spider-Man Swinging Across Moving Rooftops */}
           <Animated.View
             style={[
               styles.spiderSwinger,
@@ -286,38 +295,36 @@ export const LiveThemeBackdrop: React.FC = () => {
               },
             ]}
           >
-            <Svg width="120" height="220" viewBox="0 0 120 220">
-              {/* Taut Silk Web Line */}
-              <Line x1="64" y1="0" x2="64" y2="86" stroke="#F8FAFC" strokeWidth="1.8" strokeOpacity="0.82" />
+            <Svg width="120" height="420" viewBox="0 0 120 420">
+              {/* Long Silk Web Anchored All the Way Up Out of Frame (Top Skyscraper) */}
+              <Line x1="64" y1="0" x2="64" y2="286" stroke="#F8FAFC" strokeWidth="1.6" strokeOpacity="0.72" />
 
               {/* Extended Arm Holding Web */}
-              <Path d="M64,86 L58,108" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
-              <Circle cx="64" cy="86" r="4.5" fill="#E11D48" />
+              <Path d="M64,286 L58,308" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
+              <Circle cx="64" cy="286" r="4.5" fill="#E11D48" />
 
               {/* Trailing Arm in Dynamic Swing Pose */}
-              <Path d="M52,114 L28,126 L18,120" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Circle cx="18" cy="120" r="4" fill="#E11D48" />
+              <Path d="M52,314 L28,326 L18,320" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Circle cx="18" cy="320" r="4" fill="#E11D48" />
 
               {/* Athletic Torso (Red & Blue Suit) */}
-              <Path d="M48,108 L68,108 L64,142 L48,142 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
-              {/* Blue Side Panels */}
-              <Path d="M48,112 L53,112 L52,140 L48,140 Z" fill="#1D4ED8" />
-              <Path d="M63,112 L68,112 L64,140 L60,140 Z" fill="#1D4ED8" />
-              {/* Chest Emblem */}
-              <Circle cx="57" cy="122" r="3" fill="#090E1A" />
+              <Path d="M48,308 L68,308 L64,342 L48,342 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
+              <Path d="M48,312 L53,312 L52,340 L48,340 Z" fill="#1D4ED8" />
+              <Path d="M63,312 L68,312 L64,340 L60,340 Z" fill="#1D4ED8" />
+              <Circle cx="57" cy="322" r="3" fill="#090E1A" />
 
-              {/* Masked Head with Iconic White Angular Eyes */}
-              <Circle cx="60" cy="96" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
-              <Polygon points="53,93 59,95 55,98" fill="#FFFFFF" />
-              <Polygon points="67,93 61,95 65,98" fill="#FFFFFF" />
+              {/* Masked Head with White Angular Eyes */}
+              <Circle cx="60" cy="296" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
+              <Polygon points="53,293 59,295 55,298" fill="#FFFFFF" />
+              <Polygon points="67,293 61,295 65,298" fill="#FFFFFF" />
 
-              {/* Bent Front Leg (Blue Thigh + Red Boot) */}
-              <Path d="M60,141 L78,154 L70,176" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d="M74,165 L70,178 L78,180" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              {/* Bent Front Leg */}
+              <Path d="M60,341 L78,354 L70,376" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M74,365 L70,378 L78,380" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
 
-              {/* Extended Back Leg (Blue Thigh + Red Boot) */}
-              <Path d="M51,141 L36,162 L24,178" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d="M31,169 L24,179 L18,176" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              {/* Extended Back Leg */}
+              <Path d="M51,341 L36,362 L24,378" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M31,369 L24,379 L18,376" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </Svg>
           </Animated.View>
         </>
