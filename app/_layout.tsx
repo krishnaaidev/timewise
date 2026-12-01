@@ -9,6 +9,7 @@ import { useTimetableStore } from '../src/stores/useTimetableStore';
 import { useGamificationStore } from '../src/stores/useGamificationStore';
 import { useFocusStore } from '../src/stores/useFocusStore';
 import { useLanguageStore } from '../src/stores/useLanguageStore';
+import { LiveThemeBackdrop } from '../src/components/common/LiveThemeBackdrop';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -78,19 +79,22 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar
-        style={currentTheme.mode === 'dark' ? 'light' : 'dark'}
-        backgroundColor={currentTheme.colors.background}
-      />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: currentTheme.colors.background },
-        }}
-      >
-        <Stack.Screen name="auth" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <View style={{ flex: 1, backgroundColor: currentTheme.colors.background }}>
+        <LiveThemeBackdrop />
+        <StatusBar
+          style={currentTheme.mode === 'dark' ? 'light' : 'dark'}
+          backgroundColor={currentTheme.colors.background}
+        />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          <Stack.Screen name="auth" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </View>
     </SafeAreaProvider>
   );
 }

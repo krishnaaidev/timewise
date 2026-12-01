@@ -3,6 +3,7 @@ import {
   AppTheme,
   FontStyle,
   LayoutDensity,
+  LiveMotionPreset,
   MoodType,
   ThemeColors,
   ThemeId,
@@ -17,6 +18,7 @@ interface ThemeStoreState {
   density: LayoutDensity;
   fontStyle: FontStyle;
   mood: MoodType;
+  liveMotion: LiveMotionPreset;
   autoSwitchEnabled: boolean;
   subjectSyncEnabled: boolean;
   activeSubjectColor: string | null;
@@ -28,6 +30,7 @@ interface ThemeStoreState {
   setDensity: (density: LayoutDensity) => void;
   setFontStyle: (font: FontStyle) => void;
   setMood: (mood: MoodType) => void;
+  setLiveMotion: (preset: LiveMotionPreset) => void;
   setAutoSwitchEnabled: (enabled: boolean) => void;
   setSubjectSyncEnabled: (enabled: boolean) => void;
   setActiveSubjectColor: (color: string | null) => void;
@@ -52,6 +55,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   density: 'comfortable',
   fontStyle: 'system',
   mood: 'focused',
+  liveMotion: 'drift',
   autoSwitchEnabled: false,
   subjectSyncEnabled: false,
   activeSubjectColor: null,
@@ -85,6 +89,11 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   setFontStyle: (fontStyle: FontStyle) => {
     set({ fontStyle });
     storage.setItem('timewise_font_style', fontStyle);
+  },
+
+  setLiveMotion: (liveMotion: LiveMotionPreset) => {
+    set({ liveMotion });
+    storage.setItem('timewise_live_motion', liveMotion);
   },
 
   setMood: (mood: MoodType) => {
@@ -188,6 +197,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
       const savedMode = (await storage.getItem('timewise_theme_mode')) as ThemeMode | null;
       const savedDensity = (await storage.getItem('timewise_density')) as LayoutDensity | null;
       const savedFont = (await storage.getItem('timewise_font_style')) as FontStyle | null;
+      const savedMotion = (await storage.getItem('timewise_live_motion')) as LiveMotionPreset | null;
       const savedCustoms = await storage.getItem('timewise_custom_themes');
 
       if (savedCustoms) {
@@ -200,6 +210,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
       if (savedMode) set({ mode: savedMode });
       if (savedDensity) set({ density: savedDensity });
       if (savedFont) set({ fontStyle: savedFont });
+      if (savedMotion) set({ liveMotion: savedMotion });
     } catch (e) {
       console.warn('Failed loading theme preferences:', e);
     }

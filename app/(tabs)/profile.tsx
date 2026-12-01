@@ -15,7 +15,7 @@ import { useAuthStore } from '../../src/stores/useAuthStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { THEMES } from '../../src/constants/Colors';
-import { FontStyle, LayoutDensity, ThemeId } from '../../src/types/theme';
+import { FontStyle, LayoutDensity, LiveMotionPreset, ThemeId } from '../../src/types/theme';
 import { LANGUAGES } from '../../src/i18n/translations';
 import { notificationService } from '../../src/services/notificationService';
 import { syncService } from '../../src/services/syncService';
@@ -29,6 +29,8 @@ export default function ProfileScreen() {
   const setDensity = useThemeStore((s) => s.setDensity);
   const fontStyle = useThemeStore((s) => s.fontStyle);
   const setFontStyle = useThemeStore((s) => s.setFontStyle);
+  const liveMotion = useThemeStore((s) => s.liveMotion);
+  const setLiveMotion = useThemeStore((s) => s.setLiveMotion);
   const autoSwitchEnabled = useThemeStore((s) => s.autoSwitchEnabled);
   const setAutoSwitchEnabled = useThemeStore((s) => s.setAutoSwitchEnabled);
   const subjectSyncEnabled = useThemeStore((s) => s.subjectSyncEnabled);
@@ -111,7 +113,7 @@ export default function ProfileScreen() {
   const themesList = Object.values(THEMES);
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: currentTheme.colors.background }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: 'transparent' }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: currentTheme.colors.text }]}>
@@ -280,6 +282,43 @@ export default function ProfileScreen() {
             <View style={styles.switchRow}>
               <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Subject-Synced App Colors (#53)</Text>
               <Switch value={subjectSyncEnabled} onValueChange={setSubjectSyncEnabled} />
+            </View>
+
+            <Text style={[styles.settingTitle, { color: currentTheme.colors.text, marginTop: 4 }]}>
+              Live Moving Background
+            </Text>
+            <View style={styles.chipRow}>
+              {(
+                [
+                  { id: 'drift', label: 'Soft Drift' },
+                  { id: 'waves', label: 'Flowing Waves' },
+                  { id: 'constellation', label: 'Constellation' },
+                  { id: 'static', label: 'Static' },
+                ] as { id: LiveMotionPreset; label: string }[]
+              ).map((m) => (
+                <TouchableOpacity
+                  key={m.id}
+                  onPress={() => setLiveMotion(m.id)}
+                  style={[
+                    styles.optionChip,
+                    {
+                      backgroundColor:
+                        liveMotion === m.id
+                          ? currentTheme.colors.primary
+                          : currentTheme.colors.surfaceLight,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionChipText,
+                      { color: liveMotion === m.id ? '#FFFFFF' : currentTheme.colors.text },
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </View>
         </View>

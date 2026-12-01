@@ -15,6 +15,7 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type LayoutDensity = 'compact' | 'comfortable' | 'relaxed';
 export type FontStyle = 'system' | 'rounded' | 'mono' | 'serif' | 'dyslexic';
 export type MoodType = 'focused' | 'calm' | 'energetic' | 'tired' | 'exam_mode';
+export type LiveMotionPreset = 'static' | 'drift' | 'waves' | 'constellation';
 
 export interface ThemeColors {
   background: string;

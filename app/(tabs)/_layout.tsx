@@ -48,7 +48,7 @@ export default function TabsLayout() {
       style={[
         styles.root,
         {
-          backgroundColor: colors.background,
+          backgroundColor: 'transparent',
           flexDirection: showSidebar ? (isRTL ? 'row-reverse' : 'row') : 'column',
         },
       ]}

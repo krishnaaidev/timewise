@@ -50,7 +50,7 @@ export default function AuthScreen() {
   const wide = isDesktop || isTablet;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]}>
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
