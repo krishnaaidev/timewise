@@ -104,7 +104,7 @@ export const LiveThemeBackdrop: React.FC = () => {
 
   // Spider-Man Web Swing arc from Apartment A (left) to Apartment B (right)
   const swingX = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-220, 0, 220] });
-  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [10, 80, 110, 80, 10] });
+  const swingY = phaseA.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-45, 5, 25, 5, -45] });
   const swingTilt = phaseA.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['26deg', '0deg', '-26deg'] });
 
   const baseOpacity = mode === 'dark' ? 0.24 : 0.18;
@@ -589,8 +589,8 @@ const styles = StyleSheet.create({
   },
   spiderSwinger: {
     position: 'absolute',
-    bottom: 120,
+    bottom: 175,
     alignSelf: 'center',
-    opacity: 0.95,
+    opacity: 0.98,
   },
 });
