@@ -91,7 +91,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   customWallpaper: {
     uri: '',
     motion: 'ken_burns',
-    opacity: 0.32,
+    opacity: 0.45,
   },
   autoSwitchEnabled: false,
   subjectSyncEnabled: false,

@@ -121,18 +121,31 @@ export const LiveThemeBackdrop: React.FC = () => {
               opacity: customWallpaper.opacity,
               transform: isMoving
                 ? [
-                    { scale: customWallpaper.motion === 'ken_burns' ? kenBurnsScale : 1.04 },
+                    { scale: customWallpaper.motion === 'ken_burns' ? kenBurnsScale : 1.06 },
                     { translateX: kenBurnsX },
                   ]
                 : [],
             },
           ]}
         >
-          <Image
-            source={{ uri: customWallpaper.uri }}
-            style={styles.fullFill}
-            resizeMode="cover"
-          />
+          {Platform.OS === 'web' ? (
+            <img
+              src={customWallpaper.uri}
+              alt="Custom Live Wallpaper"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <Image
+              source={{ uri: customWallpaper.uri }}
+              style={styles.fullFill}
+              resizeMode="cover"
+            />
+          )}
         </Animated.View>
       </View>
     );

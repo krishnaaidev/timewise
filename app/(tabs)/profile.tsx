@@ -84,7 +84,7 @@ export default function ProfileScreen() {
         const dataUri = reader.result as string;
         if (dataUri) {
           setWallpaperUrl(dataUri);
-          setCustomWallpaper({ uri: dataUri });
+          setCustomWallpaper({ uri: dataUri, opacity: 0.55, motion: 'ken_burns' });
         }
       };
       reader.readAsDataURL(file);
@@ -353,7 +353,7 @@ export default function ProfileScreen() {
                   </TouchableOpacity>
                 ))}
 
-                {[0.2, 0.35, 0.55].map((op) => (
+                {[0.35, 0.55, 0.75].map((op) => (
                   <TouchableOpacity
                     key={op}
                     onPress={() => setCustomWallpaper({ opacity: op })}
