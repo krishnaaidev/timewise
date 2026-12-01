@@ -62,6 +62,7 @@ export interface AppTheme {
   id: ThemeId;
   name: string;
   mode: 'dark' | 'light';
+  fontFamily?: string;
   colors: ThemeColors;
   isSeasonal?: boolean;
 }

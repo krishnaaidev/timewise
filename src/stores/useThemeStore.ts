@@ -22,20 +22,23 @@ export interface CharacterThemeMeta {
   bgTint: string;
   surfaceTint: string;
   borderTint: string;
+  textTint: string;
+  textSecondaryTint: string;
+  fontFamily: string;
   mode: 'dark' | 'light';
 }
 
 export const CHARACTER_LIVE_THEMES: CharacterThemeMeta[] = [
-  { id: 'spiderman', name: 'Spider-Man NYC', subtitle: 'Web-Swinging Across Apartments', primary: '#E11D48', accent: '#3B82F6', bgTint: '#090E1A', surfaceTint: '#11192E', borderTint: '#263459', mode: 'dark' },
-  { id: 'marvel', name: 'Marvel Heroes', subtitle: 'Stark Tower, Shield & Repulsors', primary: '#DC2626', accent: '#F59E0B', bgTint: '#120A12', surfaceTint: '#1D111E', borderTint: '#3D223B', mode: 'dark' },
-  { id: 'doraemon', name: 'Doraemon World', subtitle: 'Sky Clouds & Flying Copter', primary: '#0284C7', accent: '#FACC15', bgTint: '#EBF8FF', surfaceTint: '#FFFFFF', borderTint: '#BAE6FD', mode: 'light' },
-  { id: 'sinchan', name: 'Shinchan Vibes', subtitle: 'Neighborhood Rooftops & Stars', primary: '#EF4444', accent: '#F59E0B', bgTint: '#FFFBEB', surfaceTint: '#FFFFFF', borderTint: '#FDE68A', mode: 'light' },
-  { id: 'oggy', name: 'Oggy & Roaches', subtitle: 'Zany House & Bouncing Chaos', primary: '#2563EB', accent: '#84CC16', bgTint: '#0B132B', surfaceTint: '#142142', borderTint: '#263B6E', mode: 'dark' },
-  { id: 'cinderella', name: 'Cinderella Royal', subtitle: 'Castle Spires & Fairy Dust', primary: '#38BDF8', accent: '#C084FC', bgTint: '#0F172A', surfaceTint: '#182440', borderTint: '#2E436E', mode: 'dark' },
-  { id: 'barbie', name: 'Barbie Dream', subtitle: 'Dreamhouse Pink & Sparkles', primary: '#DB2777', accent: '#F472B6', bgTint: '#FFF0F6', surfaceTint: '#FFFFFF', borderTint: '#FBCFE8', mode: 'light' },
-  { id: 'batman', name: 'Batman Gotham', subtitle: 'Gotham Skyline & Bat-Signal', primary: '#F59E0B', accent: '#64748B', bgTint: '#08090D', surfaceTint: '#12151E', borderTint: '#262C3D', mode: 'dark' },
-  { id: 'harry_potter', name: 'Harry Potter', subtitle: 'Hogwarts Towers & Golden Snitch', primary: '#B91C1C', accent: '#FBBF24', bgTint: '#140B0D', surfaceTint: '#211216', borderTint: '#45242B', mode: 'dark' },
-  { id: 'wednesday', name: 'Wednesday', subtitle: 'Nevermore Moon & Ravens', primary: '#8B5CF6', accent: '#A1A1AA', bgTint: '#09090B', surfaceTint: '#141418', borderTint: '#2B2B36', mode: 'dark' },
+  { id: 'spiderman', name: 'Spider-Man NYC', subtitle: 'Web-Swinging Across Apartments', primary: '#E11D48', accent: '#3B82F6', bgTint: '#090E1A', surfaceTint: '#11192E', borderTint: '#263459', textTint: '#F8FAFC', textSecondaryTint: '#93C5FD', fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', mode: 'dark' },
+  { id: 'marvel', name: 'Marvel Heroes', subtitle: 'Stark Tower, Shield & Repulsors', primary: '#DC2626', accent: '#F59E0B', bgTint: '#120A12', surfaceTint: '#1D111E', borderTint: '#3D223B', textTint: '#FFF1F2', textSecondaryTint: '#FCA5A5', fontFamily: '"Arial Black", "Segoe UI", system-ui, sans-serif', mode: 'dark' },
+  { id: 'doraemon', name: 'Doraemon World', subtitle: 'Sky Clouds & Flying Copter', primary: '#0284C7', accent: '#FACC15', bgTint: '#EBF8FF', surfaceTint: '#FFFFFF', borderTint: '#BAE6FD', textTint: '#0C4A6E', textSecondaryTint: '#0369A1', fontFamily: '"Avenir Next", "Trebuchet MS", system-ui, sans-serif', mode: 'light' },
+  { id: 'sinchan', name: 'Shinchan Vibes', subtitle: 'Neighborhood Rooftops & Stars', primary: '#EF4444', accent: '#F59E0B', bgTint: '#FFFBEB', surfaceTint: '#FFFFFF', borderTint: '#FDE68A', textTint: '#451A03', textSecondaryTint: '#B45309', fontFamily: '"Chalkboard SE", "Comic Sans MS", system-ui, sans-serif', mode: 'light' },
+  { id: 'oggy', name: 'Oggy & Roaches', subtitle: 'Zany House & Bouncing Chaos', primary: '#2563EB', accent: '#84CC16', bgTint: '#0B132B', surfaceTint: '#142142', borderTint: '#263B6E', textTint: '#F0F9FF', textSecondaryTint: '#BEF264', fontFamily: '"Trebuchet MS", "Comic Sans MS", system-ui, sans-serif', mode: 'dark' },
+  { id: 'cinderella', name: 'Cinderella Royal', subtitle: 'Castle Spires & Fairy Dust', primary: '#38BDF8', accent: '#C084FC', bgTint: '#0F172A', surfaceTint: '#182440', borderTint: '#2E436E', textTint: '#F0F9FF', textSecondaryTint: '#BAE6FD', fontFamily: 'Palatino, Georgia, serif', mode: 'dark' },
+  { id: 'barbie', name: 'Barbie Dream', subtitle: 'Dreamhouse Pink & Sparkles', primary: '#DB2777', accent: '#F472B6', bgTint: '#FFF0F6', surfaceTint: '#FFFFFF', borderTint: '#FBCFE8', textTint: '#831843', textSecondaryTint: '#BE185D', fontFamily: '"Avenir Next", "Segoe UI", system-ui, sans-serif', mode: 'light' },
+  { id: 'batman', name: 'Batman Gotham', subtitle: 'Gotham Skyline & Bat-Signal', primary: '#F59E0B', accent: '#64748B', bgTint: '#08090D', surfaceTint: '#12151E', borderTint: '#262C3D', textTint: '#FEF3C7', textSecondaryTint: '#94A3B8', fontFamily: '"Courier New", monospace', mode: 'dark' },
+  { id: 'harry_potter', name: 'Harry Potter', subtitle: 'Hogwarts Towers & Golden Snitch', primary: '#B91C1C', accent: '#FBBF24', bgTint: '#140B0D', surfaceTint: '#211216', borderTint: '#45242B', textTint: '#FEF3C7', textSecondaryTint: '#FCD34D', fontFamily: 'Georgia, "Times New Roman", serif', mode: 'dark' },
+  { id: 'wednesday', name: 'Wednesday', subtitle: 'Nevermore Moon & Ravens', primary: '#8B5CF6', accent: '#A1A1AA', bgTint: '#09090B', surfaceTint: '#141418', borderTint: '#2B2B36', textTint: '#F4F4F5', textSecondaryTint: '#C4B5FD', fontFamily: '"Palatino Linotype", Georgia, serif', mode: 'dark' },
 ];
 
 interface ThemeStoreState {
@@ -156,12 +159,15 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
       id: 'custom',
       name: meta.name,
       mode: meta.mode,
+      fontFamily: meta.fontFamily,
       colors: {
         ...base.colors,
         background: meta.bgTint,
         surface: meta.surfaceTint,
         card: meta.surfaceTint,
         border: meta.borderTint,
+        text: meta.textTint,
+        textSecondary: meta.textSecondaryTint,
         primary: meta.primary,
         primaryAccent: meta.accent,
         accent: meta.accent,

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -17,6 +17,7 @@ export default function RootLayout() {
   const segments = useSegments();
 
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const fontStyle = useThemeStore((s) => s.fontStyle);
   const loadSavedTheme = useThemeStore((s) => s.loadSavedTheme);
   const loadSavedLanguage = useLanguageStore((s) => s.loadSavedLanguage);
 
@@ -37,6 +38,38 @@ export default function RootLayout() {
     loadSavedLanguage();
     initializeAuth();
   }, []);
+
+  // Sync theme background, text color, and font family on Web globally
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.style.backgroundColor = currentTheme.colors.background;
+    document.body.style.backgroundColor = currentTheme.colors.background;
+    document.body.style.color = currentTheme.colors.text;
+
+    const fontMap: Record<string, string> = {
+      system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      rounded: '"Avenir Next", "Nunito", "Trebuchet MS", system-ui, sans-serif',
+      mono: '"JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace',
+      serif: 'Georgia, "Times New Roman", serif',
+      dyslexic: '"OpenDyslexic", "Comic Sans MS", Verdana, sans-serif',
+    };
+    const resolvedFont = currentTheme.fontFamily || fontMap[fontStyle] || fontMap.system;
+
+    let styleEl = document.getElementById('timewise-theme-font') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'timewise-theme-font';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `
+      html, body, #root, #root > div {
+        background-color: ${currentTheme.colors.background};
+      }
+      body, div, span, p, input, textarea, button {
+        font-family: ${resolvedFont};
+      }
+    `;
+  }, [currentTheme, fontStyle]);
 
   useEffect(() => {
     if (!isInitialized) return;
