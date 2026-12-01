@@ -646,9 +646,15 @@ export const InteractiveSpiderOverlay: React.FC = () => {
 
   if (liveMotion !== 'spiderman') return null;
 
-  const swingX = swingPhase.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-180, 0, 180] });
-  const swingY = swingPhase.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [-35, 10, 28, 10, -35] });
-  const swingTilt = swingPhase.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['22deg', '0deg', '-22deg'] });
+  // True pendulum swing around the top tip of the rope (anchored to the building!)
+  const swingAngle = swingPhase.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['42deg', '0deg', '-42deg'],
+  });
+  const jumpArcY = swingPhase.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [-18, 0, -18],
+  });
 
   const handleCutRope = () => {
     if (isFalling) return;
@@ -670,39 +676,46 @@ export const InteractiveSpiderOverlay: React.FC = () => {
 
   return (
     <View style={styles.container} pointerEvents="box-none">
+      {/* 760px tall container centered at top-of-rope (y=380) so rotate() pivots directly on the building anchor */}
       <Animated.View
         pointerEvents="box-none"
-        style={[
-          styles.spiderSwinger,
-          {
-            transform: [
-              { translateX: swingX },
-              { translateY: isFalling ? fallY : swingY },
-              { rotate: isFalling ? '38deg' : swingTilt },
-            ],
-          },
-        ]}
+        style={{
+          position: 'absolute',
+          top: -275, // puts pivot (y=380) at y=105 on the tall apartment building!
+          alignSelf: 'center',
+          width: 120,
+          height: 760,
+          opacity: 0.98,
+          transform: [
+            { translateY: isFalling ? fallY : jumpArcY },
+            { rotate: isFalling ? '32deg' : swingAngle },
+          ],
+        }}
       >
-        <View style={{ width: 120, height: 420, position: 'relative' }} pointerEvents="box-none">
-          <Svg width="120" height="420" viewBox="0 0 120 420">
+        <View style={{ position: 'absolute', top: 380, left: 0, width: 120, height: 380 }} pointerEvents="box-none">
+          <Svg width="120" height="380" viewBox="0 0 120 380">
+            {/* Fixed Web Anchor Node on Building + Taut Rope */}
             {!isFalling && (
-              <Line x1="64" y1="0" x2="64" y2="286" stroke="#F8FAFC" strokeWidth="2.4" strokeOpacity="0.9" />
+              <>
+                <Circle cx="64" cy="4" r="5" fill="#F8FAFC" fillOpacity="0.9" />
+                <Line x1="64" y1="4" x2="64" y2="250" stroke="#F8FAFC" strokeWidth="2.4" strokeOpacity="0.92" />
+              </>
             )}
-            <Path d="M64,286 L58,308" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
-            <Circle cx="64" cy="286" r="4.5" fill="#E11D48" />
-            <Path d="M52,314 L28,326 L18,320" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Circle cx="18" cy="320" r="4" fill="#E11D48" />
-            <Path d="M48,308 L68,308 L64,342 L48,342 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
-            <Path d="M48,312 L53,312 L52,340 L48,340 Z" fill="#1D4ED8" />
-            <Path d="M63,312 L68,312 L64,340 L60,340 Z" fill="#1D4ED8" />
-            <Circle cx="57" cy="322" r="3" fill="#090E1A" />
-            <Circle cx="60" cy="296" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
-            <Polygon points="53,293 59,295 55,298" fill="#FFFFFF" />
-            <Polygon points="67,293 61,295 65,298" fill="#FFFFFF" />
-            <Path d="M60,341 L78,354 L70,376" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M74,365 L70,378 L78,380" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M51,341 L36,362 L24,378" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <Path d="M31,369 L24,379 L18,376" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M64,250 L58,272" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
+            <Circle cx="64" cy="250" r="4.5" fill="#E11D48" />
+            <Path d="M52,278 L28,290 L18,284" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Circle cx="18" cy="284" r="4" fill="#E11D48" />
+            <Path d="M48,272 L68,272 L64,306 L48,306 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
+            <Path d="M48,276 L53,276 L52,304 L48,304 Z" fill="#1D4ED8" />
+            <Path d="M63,276 L68,276 L64,304 L60,304 Z" fill="#1D4ED8" />
+            <Circle cx="57" cy="286" r="3" fill="#090E1A" />
+            <Circle cx="60" cy="260" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
+            <Polygon points="53,257 59,259 55,262" fill="#FFFFFF" />
+            <Polygon points="67,257 61,259 65,262" fill="#FFFFFF" />
+            <Path d="M60,305 L78,318 L70,340" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M74,329 L70,342 L78,344" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M51,305 L36,326 L24,342" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <Path d="M31,333 L24,343 L18,340" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           </Svg>
 
           {!isFalling && (
@@ -713,7 +726,7 @@ export const InteractiveSpiderOverlay: React.FC = () => {
                 top: 0,
                 left: 38,
                 width: 52,
-                height: 278,
+                height: 245,
                 ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
               }}
             />
@@ -723,7 +736,7 @@ export const InteractiveSpiderOverlay: React.FC = () => {
             onPress={togglePause}
             style={{
               position: 'absolute',
-              top: 278,
+              top: 245,
               left: 10,
               width: 96,
               height: 130,
