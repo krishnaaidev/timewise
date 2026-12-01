@@ -59,6 +59,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: 'transparent' }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <View style={styles.responsiveContainer}>
         {/* Editorial Top Header */}
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <View>
@@ -215,6 +216,7 @@ export default function HomeScreen() {
             <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.timetable}</Text>
           </TouchableOpacity>
         </View>
+        </View>
       </ScrollView>
 
       <AddSlotModal visible={addSlotVisible} onClose={() => setAddSlotVisible(false)} />
@@ -226,6 +228,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   scroll: { paddingBottom: 40 },
+  responsiveContainer: { width: '100%', maxWidth: 920, alignSelf: 'center' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -257,7 +260,7 @@ const styles = StyleSheet.create({
   percentText: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   progressBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressBarFill: { height: '100%', borderRadius: 3 },
-  quickActionsRow: { flexDirection: 'row', paddingHorizontal: 18, marginTop: 16, gap: 10 },
-  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 6, borderWidth: 1 },
+  quickActionsRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, marginTop: 16, gap: 10 },
+  actionBtn: { flex: 1, minWidth: 105, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 6, borderWidth: 1 },
   actionBtnText: { fontSize: 12, fontWeight: '600' },
 });

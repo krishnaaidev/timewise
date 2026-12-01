@@ -248,7 +248,7 @@ export default function InsightsScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  scroll: { padding: 16, paddingBottom: 40, gap: 12 },
+  scroll: { padding: 16, paddingBottom: 40, gap: 12, width: '100%', maxWidth: 920, alignSelf: 'center' },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { fontSize: 12, marginTop: 2 },

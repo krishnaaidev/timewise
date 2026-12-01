@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   AppTheme,
+  CustomWallpaperConfig,
   FontStyle,
   LayoutDensity,
   LiveMotionPreset,
@@ -12,6 +13,28 @@ import {
 import { DEFAULT_THEME_ID, THEMES } from '../constants/Colors';
 import { storage } from '../services/storage';
 
+export interface CharacterThemeMeta {
+  id: LiveMotionPreset;
+  name: string;
+  subtitle: string;
+  primary: string;
+  accent: string;
+  bgTint: string;
+  mode: 'dark' | 'light';
+}
+
+export const CHARACTER_LIVE_THEMES: CharacterThemeMeta[] = [
+  { id: 'marvel', name: 'Marvel Heroes', subtitle: 'Arc Reactor, Shield & Lightning', primary: '#E11D48', accent: '#F59E0B', bgTint: '#110B14', mode: 'dark' },
+  { id: 'doraemon', name: 'Doraemon World', subtitle: '4D Pocket Bell & Copter', primary: '#0EA5E9', accent: '#FACC15', bgTint: '#F0F9FF', mode: 'light' },
+  { id: 'sinchan', name: 'Shinchan Vibes', subtitle: 'Action Mask & Crayon Stars', primary: '#EF4444', accent: '#FBBF24', bgTint: '#FFFBEB', mode: 'light' },
+  { id: 'oggy', name: 'Oggy & Roaches', subtitle: 'Electric Blue & Zany Chaos', primary: '#2563EB', accent: '#84CC16', bgTint: '#0B132B', mode: 'dark' },
+  { id: 'cinderella', name: 'Cinderella Royal', subtitle: 'Glass Slipper & Fairy Dust', primary: '#38BDF8', accent: '#C084FC', bgTint: '#0F172A', mode: 'dark' },
+  { id: 'barbie', name: 'Barbie Dream', subtitle: 'Hot Pink & Sparkle Diamonds', primary: '#EC4899', accent: '#F472B6', bgTint: '#FFF1F7', mode: 'light' },
+  { id: 'batman', name: 'Batman Gotham', subtitle: 'Bat Signal & Night Rain', primary: '#F59E0B', accent: '#64748B', bgTint: '#090A0F', mode: 'dark' },
+  { id: 'harry_potter', name: 'Harry Potter', subtitle: 'Golden Snitch & Spell Sparks', primary: '#B91C1C', accent: '#FBBF24', bgTint: '#160D0E', mode: 'dark' },
+  { id: 'wednesday', name: 'Wednesday', subtitle: 'Nevermore Moon & Ravens', primary: '#8B5CF6', accent: '#A1A1AA', bgTint: '#09090B', mode: 'dark' },
+];
+
 interface ThemeStoreState {
   themeId: ThemeId;
   mode: ThemeMode;
@@ -19,6 +42,7 @@ interface ThemeStoreState {
   fontStyle: FontStyle;
   mood: MoodType;
   liveMotion: LiveMotionPreset;
+  customWallpaper: CustomWallpaperConfig;
   autoSwitchEnabled: boolean;
   subjectSyncEnabled: boolean;
   activeSubjectColor: string | null;
@@ -31,6 +55,8 @@ interface ThemeStoreState {
   setFontStyle: (font: FontStyle) => void;
   setMood: (mood: MoodType) => void;
   setLiveMotion: (preset: LiveMotionPreset) => void;
+  applyCharacterLiveTheme: (presetId: LiveMotionPreset) => void;
+  setCustomWallpaper: (cfg: Partial<CustomWallpaperConfig>) => void;
   setAutoSwitchEnabled: (enabled: boolean) => void;
   setSubjectSyncEnabled: (enabled: boolean) => void;
   setActiveSubjectColor: (color: string | null) => void;
@@ -51,11 +77,16 @@ const MOOD_TINTS: Record<MoodType, string> = {
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   themeId: DEFAULT_THEME_ID,
-  mode: 'dark',
+  mode: 'light',
   density: 'comfortable',
   fontStyle: 'system',
   mood: 'focused',
   liveMotion: 'drift',
+  customWallpaper: {
+    uri: '',
+    motion: 'ken_burns',
+    opacity: 0.32,
+  },
   autoSwitchEnabled: false,
   subjectSyncEnabled: false,
   activeSubjectColor: null,
@@ -91,11 +122,6 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     storage.setItem('timewise_font_style', fontStyle);
   },
 
-  setLiveMotion: (liveMotion: LiveMotionPreset) => {
-    set({ liveMotion });
-    storage.setItem('timewise_live_motion', liveMotion);
-  },
-
   setMood: (mood: MoodType) => {
     const current = get().currentTheme;
     const moodPrimary = MOOD_TINTS[mood];
@@ -109,6 +135,52 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
         },
       },
     });
+  },
+
+  setLiveMotion: (liveMotion: LiveMotionPreset) => {
+    set({ liveMotion });
+    storage.setItem('timewise_live_motion', liveMotion);
+  },
+
+  applyCharacterLiveTheme: (presetId: LiveMotionPreset) => {
+    const meta = CHARACTER_LIVE_THEMES.find((c) => c.id === presetId);
+    if (!meta) {
+      get().setLiveMotion(presetId);
+      return;
+    }
+    const base = meta.mode === 'dark' ? THEMES.midnight : THEMES.light;
+    const themed: AppTheme = {
+      id: 'custom',
+      name: meta.name,
+      mode: meta.mode,
+      colors: {
+        ...base.colors,
+        background: meta.bgTint,
+        primary: meta.primary,
+        primaryAccent: meta.accent,
+        accent: meta.accent,
+        highlight: meta.primary,
+      },
+    };
+    set({
+      liveMotion: presetId,
+      themeId: 'custom',
+      currentTheme: themed,
+    });
+    storage.setItem('timewise_live_motion', presetId);
+    storage.setItem('timewise_custom_themes', JSON.stringify([themed, ...get().savedCustomThemes.slice(0, 4)]));
+  },
+
+  setCustomWallpaper: (cfg: Partial<CustomWallpaperConfig>) => {
+    const next = { ...get().customWallpaper, ...cfg };
+    set({
+      customWallpaper: next,
+      liveMotion: next.uri ? 'custom_wallpaper' : get().liveMotion,
+    });
+    storage.setItem('timewise_custom_wallpaper', JSON.stringify(next));
+    if (next.uri) {
+      storage.setItem('timewise_live_motion', 'custom_wallpaper');
+    }
   },
 
   setAutoSwitchEnabled: (enabled: boolean) => {
@@ -199,13 +271,20 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
       const savedFont = (await storage.getItem('timewise_font_style')) as FontStyle | null;
       const savedMotion = (await storage.getItem('timewise_live_motion')) as LiveMotionPreset | null;
       const savedCustoms = await storage.getItem('timewise_custom_themes');
+      const savedWallpaper = await storage.getItem('timewise_custom_wallpaper');
 
       if (savedCustoms) {
         const parsedCustoms = JSON.parse(savedCustoms) as AppTheme[];
         set({ savedCustomThemes: parsedCustoms });
       }
+      if (savedWallpaper) {
+        set({ customWallpaper: JSON.parse(savedWallpaper) });
+      }
       if (savedTheme && savedTheme !== 'custom' && THEMES[savedTheme]) {
         set({ themeId: savedTheme, currentTheme: THEMES[savedTheme] });
+      } else if (savedTheme === 'custom' && savedCustoms) {
+        const parsed = JSON.parse(savedCustoms) as AppTheme[];
+        if (parsed[0]) set({ themeId: 'custom', currentTheme: parsed[0] });
       }
       if (savedMode) set({ mode: savedMode });
       if (savedDensity) set({ density: savedDensity });

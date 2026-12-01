@@ -15,7 +15,28 @@ export type ThemeMode = 'dark' | 'light' | 'auto';
 export type LayoutDensity = 'compact' | 'comfortable' | 'relaxed';
 export type FontStyle = 'system' | 'rounded' | 'mono' | 'serif' | 'dyslexic';
 export type MoodType = 'focused' | 'calm' | 'energetic' | 'tired' | 'exam_mode';
-export type LiveMotionPreset = 'static' | 'drift' | 'waves' | 'constellation';
+
+export type LiveMotionPreset =
+  | 'static'
+  | 'drift'
+  | 'waves'
+  | 'constellation'
+  | 'marvel'
+  | 'doraemon'
+  | 'sinchan'
+  | 'oggy'
+  | 'cinderella'
+  | 'barbie'
+  | 'batman'
+  | 'harry_potter'
+  | 'wednesday'
+  | 'custom_wallpaper';
+
+export interface CustomWallpaperConfig {
+  uri: string;
+  motion: 'ken_burns' | 'float' | 'static';
+  opacity: number; // 0.15 to 0.75
+}
 
 export interface ThemeColors {
   background: string;
