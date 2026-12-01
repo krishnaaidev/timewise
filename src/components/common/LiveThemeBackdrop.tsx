@@ -273,7 +273,7 @@ export const LiveThemeBackdrop: React.FC = () => {
             </Svg>
           </View>
 
-          {/* Moving Red Spider Swinging on Silk Web Between Apartments */}
+          {/* Human Movie-Style Spider-Man Swinging on Silk Web Between Apartments */}
           <Animated.View
             style={[
               styles.spiderSwinger,
@@ -286,24 +286,38 @@ export const LiveThemeBackdrop: React.FC = () => {
               },
             ]}
           >
-            <Svg width="90" height="170" viewBox="0 0 90 170">
-              {/* Web Silk Thread */}
-              <Line x1="45" y1="0" x2="45" y2="108" stroke="#F8FAFC" strokeWidth="1.6" strokeOpacity="0.7" />
-              {/* Red & Black Spider Emblem / Body */}
-              <Circle cx="45" cy="116" r="9" fill="#E11D48" stroke="#090E1A" strokeWidth="1.5" />
-              <Circle cx="45" cy="130" r="12" fill="#E11D48" stroke="#090E1A" strokeWidth="1.5" />
-              {/* Spider Eyes */}
-              <Polygon points="39,112 43,115 40,117" fill="#FFFFFF" />
-              <Polygon points="51,112 47,115 50,117" fill="#FFFFFF" />
-              {/* 8 Articulated Spider Legs */}
-              <Path d="M36,118 L20,104 L12,116" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M35,123 L16,120 L10,134" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M35,129 L18,136 L14,150" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M37,135 L25,148 L22,162" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M54,118 L70,104 L78,116" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M55,123 L74,120 L80,134" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M55,129 L72,136 L76,150" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <Path d="M53,135 L65,148 L68,162" stroke="#E11D48" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <Svg width="120" height="220" viewBox="0 0 120 220">
+              {/* Taut Silk Web Line */}
+              <Line x1="64" y1="0" x2="64" y2="86" stroke="#F8FAFC" strokeWidth="1.8" strokeOpacity="0.82" />
+
+              {/* Extended Arm Holding Web */}
+              <Path d="M64,86 L58,108" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
+              <Circle cx="64" cy="86" r="4.5" fill="#E11D48" />
+
+              {/* Trailing Arm in Dynamic Swing Pose */}
+              <Path d="M52,114 L28,126 L18,120" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Circle cx="18" cy="120" r="4" fill="#E11D48" />
+
+              {/* Athletic Torso (Red & Blue Suit) */}
+              <Path d="M48,108 L68,108 L64,142 L48,142 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
+              {/* Blue Side Panels */}
+              <Path d="M48,112 L53,112 L52,140 L48,140 Z" fill="#1D4ED8" />
+              <Path d="M63,112 L68,112 L64,140 L60,140 Z" fill="#1D4ED8" />
+              {/* Chest Emblem */}
+              <Circle cx="57" cy="122" r="3" fill="#090E1A" />
+
+              {/* Masked Head with Iconic White Angular Eyes */}
+              <Circle cx="60" cy="96" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
+              <Polygon points="53,93 59,95 55,98" fill="#FFFFFF" />
+              <Polygon points="67,93 61,95 65,98" fill="#FFFFFF" />
+
+              {/* Bent Front Leg (Blue Thigh + Red Boot) */}
+              <Path d="M60,141 L78,154 L70,176" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M74,165 L70,178 L78,180" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+
+              {/* Extended Back Leg (Blue Thigh + Red Boot) */}
+              <Path d="M51,141 L36,162 L24,178" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M31,169 L24,179 L18,176" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
             </Svg>
           </Animated.View>
         </>
@@ -444,14 +458,17 @@ export const LiveThemeBackdrop: React.FC = () => {
       {/* 10. BATMAN GOTHAM */}
       {liveMotion === 'batman' && (
         <>
-          <Animated.View style={[styles.motifTopRight, { opacity: 0.24, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
-            <Svg width="230" height="190" viewBox="0 0 140 100">
-              {/* Bat Signal Spotlight + Wing Silhouette */}
-              <Circle cx="70" cy="50" r="44" fill="#F59E0B" fillOpacity="0.22" stroke="#F59E0B" strokeWidth="2.5" />
-              <Path d="M70,34 L75,26 L79,36 Q98,32 112,44 Q96,48 92,62 Q80,54 70,68 Q60,54 48,62 Q44,48 28,44 Q42,32 61,36 L65,26 Z" fill="#090A0F" stroke="#F59E0B" strokeWidth="1.5" />
+          <Animated.View style={[styles.motifTopRight, { opacity: 0.34, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
+            <Svg width="240" height="200" viewBox="0 0 140 110">
+              {/* Bat Signal Spotlight */}
+              <Circle cx="75" cy="48" r="42" fill="#F59E0B" fillOpacity="0.22" stroke="#F59E0B" strokeWidth="2.2" />
+              {/* Human Caped Batman Silhouette */}
+              <Path d="M75,18 L78,24 L82,18 L82,30 L96,40 L108,68 L84,60 L75,78 L66,60 L42,68 L54,40 L68,30 L68,18 L72,24 Z" fill="#090A0F" stroke="#F59E0B" strokeWidth="1.5" />
+              <Polygon points="71,27 74,28 71,29" fill="#FFFFFF" />
+              <Polygon points="79,27 76,28 79,29" fill="#FFFFFF" />
             </Svg>
           </Animated.View>
-          <Animated.View style={[styles.motifBottomLeft, { opacity: 0.2, transform: [{ translateY: orb2Y }] }]}>
+          <Animated.View style={[styles.motifBottomLeft, { opacity: 0.24, transform: [{ translateY: orb2Y }] }]}>
             <Svg width="160" height="160" viewBox="0 0 100 100">
               <Line x1="20" y1="10" x2="10" y2="50" stroke="#64748B" strokeWidth="2" />
               <Line x1="50" y1="20" x2="40" y2="65" stroke="#64748B" strokeWidth="2" />
@@ -464,17 +481,22 @@ export const LiveThemeBackdrop: React.FC = () => {
       {/* 11. HARRY POTTER WIZARDING */}
       {liveMotion === 'harry_potter' && (
         <>
-          <Animated.View style={[styles.motifTopRight, { opacity: 0.28, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
-            <Svg width="220" height="180" viewBox="0 0 140 100">
-              {/* Golden Snitch with Wings */}
-              <Path d="M56,50 Q25,22 14,42 Q34,48 54,54" fill="none" stroke="#FDE047" strokeWidth="2.5" />
-              <Path d="M84,50 Q115,22 126,42 Q106,48 86,54" fill="none" stroke="#FDE047" strokeWidth="2.5" />
-              <Circle cx="70" cy="52" r="14" fill="#FBBF24" fillOpacity="0.45" stroke="#FDE047" strokeWidth="2.5" />
+          <Animated.View style={[styles.motifTopRight, { opacity: 0.34, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
+            <Svg width="240" height="190" viewBox="0 0 160 110">
+              {/* Broomstick + Wizard in Flying Robes */}
+              <Line x1="20" y1="78" x2="128" y2="52" stroke="#92400E" strokeWidth="4" strokeLinecap="round" />
+              <Path d="M20,78 L6,72 L10,86 Z" fill="#D97706" />
+              {/* Wizard Body & Cape */}
+              <Path d="M68,62 L84,42 L94,54 L80,68 Z" fill="#7F1D1D" stroke="#FBBF24" strokeWidth="1.2" />
+              <Circle cx="86" cy="34" r="7" fill="#FDE68A" />
+              {/* Golden Snitch Ahead */}
+              <Path d="M128,32 Q116,18 110,28" fill="none" stroke="#FDE047" strokeWidth="2" />
+              <Path d="M138,32 Q150,18 154,28" fill="none" stroke="#FDE047" strokeWidth="2" />
+              <Circle cx="133" cy="34" r="6" fill="#FBBF24" />
             </Svg>
           </Animated.View>
           <Animated.View style={[styles.motifBottomLeft, { opacity: 0.26, transform: [{ translateX: orb2X }, { translateY: orb2Y }] }]}>
             <Svg width="170" height="170" viewBox="0 0 100 100">
-              {/* Deathly Hallows + Lightning Spark */}
               <Polygon points="50,18 82,76 18,76" fill="none" stroke="#B91C1C" strokeWidth="3" />
               <Circle cx="50" cy="56" r="16" fill="none" stroke="#FBBF24" strokeWidth="2.5" />
               <Line x1="50" y1="18" x2="50" y2="76" stroke="#FBBF24" strokeWidth="2.5" />
