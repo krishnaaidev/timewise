@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useThemeStore } from '../../stores/useThemeStore';
 
@@ -26,9 +26,30 @@ export const LiveThemeBackdrop: React.FC = () => {
   const phaseA = useRef(new Animated.Value(0)).current;
   const phaseB = useRef(new Animated.Value(0)).current;
   const spinVal = useRef(new Animated.Value(0)).current;
+  const fallY = useRef(new Animated.Value(0)).current;
+
+  const [isPaused, setIsPaused] = useState(false);
+  const [isFalling, setIsFalling] = useState(false);
+  const [blinkStep, setBlinkStep] = useState(0);
+  const respawnTimerRef = useRef<any>(null);
+
+  // Blinking apartment window lights
+  useEffect(() => {
+    if (liveMotion !== 'spiderman') return;
+    const iv = setInterval(() => {
+      setBlinkStep((s) => (s + 1) % 4);
+    }, 900);
+    return () => clearInterval(iv);
+  }, [liveMotion]);
 
   useEffect(() => {
-    if (liveMotion === 'static') {
+    return () => {
+      if (respawnTimerRef.current) clearTimeout(respawnTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (liveMotion === 'static' || isPaused) {
       phaseA.stopAnimation();
       phaseB.stopAnimation();
       spinVal.stopAnimation();
@@ -89,7 +110,31 @@ export const LiveThemeBackdrop: React.FC = () => {
       animB.stop();
       animSpin.stop();
     };
-  }, [liveMotion]);
+  }, [liveMotion, isPaused]);
+
+  const handleToggleSpiderPause = () => {
+    if (isFalling) return;
+    setIsPaused((prev) => !prev);
+  };
+
+  const handleCutRope = () => {
+    if (isFalling) return;
+    setIsPaused(false);
+    setIsFalling(true);
+    fallY.setValue(0);
+    Animated.timing(fallY, {
+      toValue: 480,
+      duration: 650,
+      easing: Easing.in(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+
+    if (respawnTimerRef.current) clearTimeout(respawnTimerRef.current);
+    respawnTimerRef.current = setTimeout(() => {
+      fallY.setValue(0);
+      setIsFalling(false);
+    }, 5000);
+  };
 
   if (liveMotion === 'static') return null;
 
@@ -153,7 +198,7 @@ export const LiveThemeBackdrop: React.FC = () => {
   }
 
   return (
-    <View style={styles.container} pointerEvents="none">
+    <View style={styles.container} pointerEvents="box-none">
       {/* 1. Standard Soft Drift */}
       {liveMotion === 'drift' && (
         <>
@@ -231,101 +276,129 @@ export const LiveThemeBackdrop: React.FC = () => {
             </Svg>
           </View>
 
-          {/* Parallax Moving Apartment Buildings Skyline at Bottom */}
+          {/* Parallax Moving & Bigger Apartment Buildings Skyline with Blinking Lights */}
           <Animated.View
+            pointerEvents="none"
             style={[
               styles.skylineBottom,
               { width: '200%', flexDirection: 'row', transform: [{ translateX: cityScrollX }] },
             ]}
           >
             {[0, 1].map((copyIdx) => (
-              <Svg key={copyIdx} width="50%" height="260" viewBox="0 0 400 180" preserveAspectRatio="none">
+              <Svg key={copyIdx} width="50%" height="360" viewBox="0 0 400 220" preserveAspectRatio="none">
                 {/* Left Tall Apartment */}
-                <Rect x="4" y="15" width="68" height="165" fill="#131C33" stroke="#263459" strokeWidth="1" />
-                <Rect x="14" y="30" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
-                <Rect x="32" y="30" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-                <Rect x="50" y="30" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
-                <Rect x="14" y="54" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
-                <Rect x="32" y="54" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-                <Rect x="50" y="54" width="10" height="12" fill="#38BDF8" fillOpacity="0.3" />
-                <Rect x="14" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
-                <Rect x="50" y="78" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="4" y="10" width="68" height="210" fill="#131C33" stroke="#263459" strokeWidth="1.2" />
+                <Rect x="14" y="26" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
+                <Rect x="32" y="26" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.8 : 0.2} />
+                <Rect x="50" y="26" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.35} />
+                <Rect x="14" y="54" width="10" height="14" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.8 : 0.25} />
+                <Rect x="32" y="54" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.2 : 0.85} />
+                <Rect x="50" y="54" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.8 : 0.2} />
+                <Rect x="14" y="82" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
+                <Rect x="50" y="82" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.3} />
+                <Rect x="14" y="112" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.75 : 0.2} />
+                <Rect x="32" y="112" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
 
                 {/* Mid-Left Apartment */}
-                <Rect x="78" y="45" width="54" height="135" fill="#0F172A" stroke="#263459" strokeWidth="1" />
-                <Rect x="88" y="58" width="10" height="12" fill="#38BDF8" fillOpacity="0.38" />
-                <Rect x="108" y="58" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
-                <Rect x="88" y="84" width="10" height="12" fill="#FBBF24" fillOpacity="0.4" />
+                <Rect x="78" y="42" width="54" height="178" fill="#0F172A" stroke="#263459" strokeWidth="1.2" />
+                <Rect x="88" y="56" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 2 ? 0.85 : 0.2} />
+                <Rect x="108" y="56" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.3} />
+                <Rect x="88" y="86" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
+                <Rect x="108" y="116" width="10" height="14" fill="#E11D48" fillOpacity={blinkStep === 3 ? 0.8 : 0.25} />
 
                 {/* Center Apartment */}
-                <Rect x="140" y="70" width="115" height="110" fill="#11192E" stroke="#263459" strokeWidth="1" />
-                <Rect x="155" y="86" width="14" height="12" fill="#FBBF24" fillOpacity="0.4" />
-                <Rect x="188" y="86" width="14" height="12" fill="#E11D48" fillOpacity="0.4" />
-                <Rect x="222" y="86" width="14" height="12" fill="#38BDF8" fillOpacity="0.35" />
+                <Rect x="140" y="65" width="115" height="155" fill="#11192E" stroke="#263459" strokeWidth="1.2" />
+                <Rect x="155" y="84" width="14" height="14" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
+                <Rect x="188" y="84" width="14" height="14" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.8 : 0.25} />
+                <Rect x="222" y="84" width="14" height="14" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
+                <Rect x="155" y="116" width="14" height="14" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.8 : 0.2} />
+                <Rect x="222" y="116" width="14" height="14" fill="#FBBF24" fillOpacity={blinkStep === 1 ? 0.85 : 0.25} />
 
                 {/* Mid-Right Apartment */}
-                <Rect x="262" y="38" width="58" height="142" fill="#0F172A" stroke="#263459" strokeWidth="1" />
-                <Rect x="274" y="52" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
-                <Rect x="294" y="52" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-                <Rect x="274" y="78" width="10" height="12" fill="#E11D48" fillOpacity="0.4" />
+                <Rect x="262" y="34" width="58" height="186" fill="#0F172A" stroke="#263459" strokeWidth="1.2" />
+                <Rect x="274" y="50" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.25} />
+                <Rect x="294" y="50" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
+                <Rect x="274" y="82" width="10" height="14" fill="#E11D48" fillOpacity={blinkStep === 1 ? 0.8 : 0.25} />
+                <Rect x="294" y="112" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.25} />
 
                 {/* Right Tall Apartment + Water Tower */}
-                <Rect x="326" y="10" width="70" height="170" fill="#131C33" stroke="#263459" strokeWidth="1" />
-                <Rect x="348" y="0" width="24" height="10" fill="#1E293B" stroke="#334155" strokeWidth="1" />
-                <Rect x="338" y="28" width="10" height="12" fill="#FBBF24" fillOpacity="0.55" />
-                <Rect x="356" y="28" width="10" height="12" fill="#38BDF8" fillOpacity="0.35" />
-                <Rect x="374" y="28" width="10" height="12" fill="#FBBF24" fillOpacity="0.45" />
-                <Rect x="338" y="54" width="10" height="12" fill="#38BDF8" fillOpacity="0.4" />
-                <Rect x="374" y="54" width="10" height="12" fill="#E11D48" fillOpacity="0.45" />
-                <Rect x="356" y="80" width="10" height="12" fill="#FBBF24" fillOpacity="0.5" />
+                <Rect x="326" y="8" width="70" height="212" fill="#131C33" stroke="#263459" strokeWidth="1.2" />
+                <Rect x="348" y="0" width="24" height="8" fill="#1E293B" stroke="#334155" strokeWidth="1" />
+                <Rect x="338" y="26" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 2 ? 0.85 : 0.3} />
+                <Rect x="356" y="26" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 3 ? 0.85 : 0.2} />
+                <Rect x="374" y="26" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.25} />
+                <Rect x="338" y="56" width="10" height="14" fill="#38BDF8" fillOpacity={blinkStep === 1 ? 0.85 : 0.2} />
+                <Rect x="374" y="56" width="10" height="14" fill="#E11D48" fillOpacity={blinkStep === 2 ? 0.8 : 0.25} />
+                <Rect x="356" y="86" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 3 ? 0.85 : 0.3} />
+                <Rect x="338" y="116" width="10" height="14" fill="#FBBF24" fillOpacity={blinkStep === 0 ? 0.85 : 0.2} />
               </Svg>
             ))}
           </Animated.View>
 
-          {/* Human Movie-Style Spider-Man Swinging Across Moving Rooftops */}
+          {/* Interactive Human Spider-Man: Touch Spider = Pause/Resume, Touch Rope = Cut & Fall (Respawn 5s) */}
           <Animated.View
+            pointerEvents="box-none"
             style={[
               styles.spiderSwinger,
               {
+                zIndex: 50,
                 transform: [
                   { translateX: swingX },
-                  { translateY: swingY },
-                  { rotate: swingTilt },
+                  { translateY: isFalling ? fallY : swingY },
+                  { rotate: isFalling ? '38deg' : swingTilt },
                 ],
               },
             ]}
           >
-            <Svg width="120" height="420" viewBox="0 0 120 420">
-              {/* Long Silk Web Anchored All the Way Up Out of Frame (Top Skyscraper) */}
-              <Line x1="64" y1="0" x2="64" y2="286" stroke="#F8FAFC" strokeWidth="1.6" strokeOpacity="0.72" />
+            <View style={{ width: 120, height: 420, position: 'relative' }} pointerEvents="box-none">
+              <Svg width="120" height="420" viewBox="0 0 120 420">
+                {/* Long Silk Web (Hidden when cut/falling) */}
+                {!isFalling && (
+                  <Line x1="64" y1="0" x2="64" y2="286" stroke="#F8FAFC" strokeWidth="2.2" strokeOpacity="0.85" />
+                )}
 
-              {/* Extended Arm Holding Web */}
-              <Path d="M64,286 L58,308" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
-              <Circle cx="64" cy="286" r="4.5" fill="#E11D48" />
+                {/* Extended Arm Holding Web */}
+                <Path d="M64,286 L58,308" stroke="#E11D48" strokeWidth="8" strokeLinecap="round" />
+                <Circle cx="64" cy="286" r="4.5" fill="#E11D48" />
 
-              {/* Trailing Arm in Dynamic Swing Pose */}
-              <Path d="M52,314 L28,326 L18,320" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Circle cx="18" cy="320" r="4" fill="#E11D48" />
+                {/* Trailing Arm in Dynamic Swing Pose */}
+                <Path d="M52,314 L28,326 L18,320" stroke="#E11D48" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <Circle cx="18" cy="320" r="4" fill="#E11D48" />
 
-              {/* Athletic Torso (Red & Blue Suit) */}
-              <Path d="M48,308 L68,308 L64,342 L48,342 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
-              <Path d="M48,312 L53,312 L52,340 L48,340 Z" fill="#1D4ED8" />
-              <Path d="M63,312 L68,312 L64,340 L60,340 Z" fill="#1D4ED8" />
-              <Circle cx="57" cy="322" r="3" fill="#090E1A" />
+                {/* Athletic Torso (Red & Blue Suit) */}
+                <Path d="M48,308 L68,308 L64,342 L48,342 Z" fill="#E11D48" stroke="#1E3A8A" strokeWidth="2" />
+                <Path d="M48,312 L53,312 L52,340 L48,340 Z" fill="#1D4ED8" />
+                <Path d="M63,312 L68,312 L64,340 L60,340 Z" fill="#1D4ED8" />
+                <Circle cx="57" cy="322" r="3" fill="#090E1A" />
 
-              {/* Masked Head with White Angular Eyes */}
-              <Circle cx="60" cy="296" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
-              <Polygon points="53,293 59,295 55,298" fill="#FFFFFF" />
-              <Polygon points="67,293 61,295 65,298" fill="#FFFFFF" />
+                {/* Masked Head with White Angular Eyes */}
+                <Circle cx="60" cy="296" r="11" fill="#E11D48" stroke="#090E1A" strokeWidth="1.4" />
+                <Polygon points="53,293 59,295 55,298" fill="#FFFFFF" />
+                <Polygon points="67,293 61,295 65,298" fill="#FFFFFF" />
 
-              {/* Bent Front Leg */}
-              <Path d="M60,341 L78,354 L70,376" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d="M74,365 L70,378 L78,380" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                {/* Bent Front Leg */}
+                <Path d="M60,341 L78,354 L70,376" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <Path d="M74,365 L70,378 L78,380" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
 
-              {/* Extended Back Leg */}
-              <Path d="M51,341 L36,362 L24,378" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-              <Path d="M31,369 L24,379 L18,376" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            </Svg>
+                {/* Extended Back Leg */}
+                <Path d="M51,341 L36,362 L24,378" stroke="#1D4ED8" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <Path d="M31,369 L24,379 L18,376" stroke="#E11D48" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </Svg>
+
+              {/* Rope Cut Hitbox */}
+              {!isFalling && (
+                <Pressable
+                  onPress={handleCutRope}
+                  style={{ position: 'absolute', top: 0, left: 42, width: 44, height: 278 }}
+                />
+              )}
+
+              {/* Spider-Man Body Pause/Resume Hitbox */}
+              <Pressable
+                onPress={handleToggleSpiderPause}
+                style={{ position: 'absolute', top: 278, left: 10, width: 90, height: 120 }}
+              />
+            </View>
           </Animated.View>
         </>
       )}
@@ -544,7 +617,6 @@ const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
-    zIndex: 0,
   },
   fullFill: {
     ...StyleSheet.absoluteFillObject,
@@ -593,6 +665,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     opacity: 0.92,
+    zIndex: 0,
   },
   spiderSwinger: {
     position: 'absolute',
