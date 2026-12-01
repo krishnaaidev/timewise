@@ -1,0 +1,314 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Document: users/{userId}
+    // Document ID: {userId} (must match request.auth.uid)
+    // Fields:
+    //   - id: string (required, immutable, must equal userId)
+    //   - email: string (required, valid email, <= 254 chars)
+    //   - fullName: string (required, 1..100 chars)
+    //   - avatarUrl: string (optional, valid http/https URL, <= 500 chars)
+    //   - institution: string (optional, 1..150 chars)
+    //   - semester: string (optional, 1..100 chars)
+    //   - createdAt: string (ISO 8601) or timestamp (required, immutable)
+    //
+    // Collection: users/{userId}/subjects/{subjectId}
+    // Document ID: {subjectId}
+    // Fields:
+    //   - id: string (required, immutable, must equal subjectId, 1..100 chars)
+    //   - name: string (required, 1..100 chars)
+    //   - shortCode: string (required, 1..20 chars)
+    //   - color: string (required, 1..30 chars)
+    //   - icon: string (optional, 1..50 chars)
+    //
+    // Collection: users/{userId}/recurring_slots/{slotId}
+    // Document ID: {slotId}
+    // Fields:
+    //   - id: string (required, immutable, must equal slotId, 1..100 chars)
+    //   - dayOfWeek: int (required, 0..6 where 0=Sunday, 6=Saturday)
+    //   - startTime: string (required, 'HH:MM' 24-hour format)
+    //   - endTime: string (required, 'HH:MM' 24-hour format)
+    //   - subjectId: string (required, 1..100 chars)
+    //   - slotType: string (required, enum: 'lecture' | 'lab' | 'tutorial' | 'break' | 'exercise' | 'self_study')
+    //   - room: string (optional, 0..100 chars)
+    //   - building: string (optional, 0..100 chars)
+    //   - notes: string (optional, 0..1000 chars)
+    //
+    // Collection: users/{userId}/schedule_exceptions/{exceptionId}
+    // Document ID: {exceptionId}
+    // Fields:
+    //   - id: string (required, immutable, must equal exceptionId, 1..100 chars)
+    //   - date: string (required, 'YYYY-MM-DD' format)
+    //   - recurringSlotId: string (optional, 1..100 chars)
+    //   - overrideType: string (required, enum: 'cancel' | 'reschedule' | 'substitute' | 'adhoc')
+    //   - newStartTime: string (optional, 'HH:MM' 24-hour format)
+    //   - newEndTime: string (optional, 'HH:MM' 24-hour format)
+    //   - newSubjectId: string (optional, 1..100 chars)
+    //   - reason: string (optional, 0..500 chars)
+    //   - createdAt: string (ISO 8601) or timestamp (required, immutable)
+    //
+    // Collection: users/{userId}/exams/{examId}
+    // Document ID: {examId}
+    // Fields:
+    //   - id: string (required, immutable, must equal examId, 1..100 chars)
+    //   - title: string (required, 1..150 chars)
+    //   - subjectId: string (required, 1..100 chars)
+    //   - date: string (required, 'YYYY-MM-DD' format)
+    //   - time: string (required, 'HH:MM' 24-hour format)
+    //   - type: string (required, enum: 'viva' | 'exam' | 'assignment')
+    //   - room: string (optional, 0..100 chars)
+    //
+    // Collection: users/{userId}/focus_sessions/{sessionId}
+    // Document ID: {sessionId}
+    // Fields:
+    //   - id: string (required, immutable, must equal sessionId, 1..100 chars)
+    //   - date: string (required, 'YYYY-MM-DD' format)
+    //   - subjectId: string (required, 1..100 chars)
+    //   - durationMinutes: number (required, > 0 and <= 1440)
+    //   - mode: string (required, enum: 'pomodoro' | 'deep' | 'viva_prep' | 'custom')
+    //   - xpEarned: number (required, >= 0 and <= 10000)
+    //   - completedAt: string (ISO 8601) or timestamp (required, immutable)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             isValidString(request.resource.data[field], minLen, maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 500 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidCreatedTimestamp(val) {
+      return (val is timestamp) || isValidDateString(val);
+    }
+
+    function isValidYyyyMmDd(dateStr) {
+      return dateStr is string &&
+             dateStr.size() == 10 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidHhMm(timeStr) {
+      return timeStr is string &&
+             timeStr.size() == 5 &&
+             timeStr.matches("^([01]\\d|2[0-3]):[0-5]\\d$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data, userId) {
+      return hasRequiredFields(['id', 'email', 'fullName', 'createdAt']) &&
+             hasOnlyAllowedFields(['id', 'email', 'fullName', 'avatarUrl', 'institution', 'semester', 'createdAt']) &&
+             data.id is string && data.id == userId &&
+             isValidEmail(data.email) &&
+             isValidString(data.fullName, 1, 100) &&
+             (!('avatarUrl' in data) || isValidUrl(data.avatarUrl)) &&
+             isValidOptionalString('institution', 1, 150) &&
+             isValidOptionalString('semester', 1, 100) &&
+             isValidCreatedTimestamp(data.createdAt);
+    }
+
+    function isValidSubject(data, subjectId) {
+      return hasRequiredFields(['id', 'name', 'shortCode', 'color']) &&
+             hasOnlyAllowedFields(['id', 'name', 'shortCode', 'color', 'icon']) &&
+             isValidString(data.id, 1, 100) && data.id == subjectId &&
+             isValidString(data.name, 1, 100) &&
+             isValidString(data.shortCode, 1, 20) &&
+             isValidString(data.color, 1, 30) &&
+             isValidOptionalString('icon', 1, 50);
+    }
+
+    function isValidRecurringSlot(data, slotId) {
+      return hasRequiredFields(['id', 'dayOfWeek', 'startTime', 'endTime', 'subjectId', 'slotType']) &&
+             hasOnlyAllowedFields(['id', 'dayOfWeek', 'startTime', 'endTime', 'subjectId', 'slotType', 'room', 'building', 'notes']) &&
+             isValidString(data.id, 1, 100) && data.id == slotId &&
+             data.dayOfWeek is int && data.dayOfWeek >= 0 && data.dayOfWeek <= 6 &&
+             isValidHhMm(data.startTime) &&
+             isValidHhMm(data.endTime) &&
+             isValidString(data.subjectId, 1, 100) &&
+             data.slotType in ['lecture', 'lab', 'tutorial', 'break', 'exercise', 'self_study'] &&
+             isValidOptionalString('room', 0, 100) &&
+             isValidOptionalString('building', 0, 100) &&
+             isValidOptionalString('notes', 0, 1000);
+    }
+
+    function isValidScheduleException(data, exceptionId) {
+      return hasRequiredFields(['id', 'date', 'overrideType', 'createdAt']) &&
+             hasOnlyAllowedFields(['id', 'date', 'recurringSlotId', 'overrideType', 'newStartTime', 'newEndTime', 'newSubjectId', 'reason', 'createdAt']) &&
+             isValidString(data.id, 1, 100) && data.id == exceptionId &&
+             isValidYyyyMmDd(data.date) &&
+             isValidOptionalString('recurringSlotId', 1, 100) &&
+             data.overrideType in ['cancel', 'reschedule', 'substitute', 'adhoc'] &&
+             (!('newStartTime' in data) || isValidHhMm(data.newStartTime)) &&
+             (!('newEndTime' in data) || isValidHhMm(data.newEndTime)) &&
+             isValidOptionalString('newSubjectId', 1, 100) &&
+             isValidOptionalString('reason', 0, 500) &&
+             isValidCreatedTimestamp(data.createdAt);
+    }
+
+    function isValidExam(data, examId) {
+      return hasRequiredFields(['id', 'title', 'subjectId', 'date', 'time', 'type']) &&
+             hasOnlyAllowedFields(['id', 'title', 'subjectId', 'date', 'time', 'type', 'room']) &&
+             isValidString(data.id, 1, 100) && data.id == examId &&
+             isValidString(data.title, 1, 150) &&
+             isValidString(data.subjectId, 1, 100) &&
+             isValidYyyyMmDd(data.date) &&
+             isValidHhMm(data.time) &&
+             data.type in ['viva', 'exam', 'assignment'] &&
+             isValidOptionalString('room', 0, 100);
+    }
+
+    function isValidFocusSession(data, sessionId) {
+      return hasRequiredFields(['id', 'date', 'subjectId', 'durationMinutes', 'mode', 'xpEarned', 'completedAt']) &&
+             hasOnlyAllowedFields(['id', 'date', 'subjectId', 'durationMinutes', 'mode', 'xpEarned', 'completedAt']) &&
+             isValidString(data.id, 1, 100) && data.id == sessionId &&
+             isValidYyyyMmDd(data.date) &&
+             isValidString(data.subjectId, 1, 100) &&
+             data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 1440 &&
+             data.mode in ['pomodoro', 'deep', 'viva_prep', 'custom'] &&
+             data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 10000 &&
+             isValidCreatedTimestamp(data.completedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile & isolated workspace
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       uidUnchanged() &&
+                       isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+                       isValidUserProfile(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+
+      // Subjects subcollection
+      match /subjects/{subjectId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidSubject(request.resource.data, subjectId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidSubject(request.resource.data, subjectId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Recurring slots subcollection
+      match /recurring_slots/{slotId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidRecurringSlot(request.resource.data, slotId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidRecurringSlot(request.resource.data, slotId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Schedule exceptions subcollection
+      match /schedule_exceptions/{exceptionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidScheduleException(request.resource.data, exceptionId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+                         isValidScheduleException(request.resource.data, exceptionId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Exams subcollection
+      match /exams/{examId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidExam(request.resource.data, examId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidExam(request.resource.data, examId);
+        allow delete: if isOwner(userId);
+      }
+
+      // Focus sessions subcollection
+      match /focus_sessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidFocusSession(request.resource.data, sessionId);
+        allow update: if isOwner(userId) &&
+                         areImmutableFieldsUnchanged(['id', 'completedAt']) &&
+                         isValidFocusSession(request.resource.data, sessionId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

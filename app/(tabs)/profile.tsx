@@ -36,6 +36,7 @@ export default function ProfileScreen() {
 
   const user = useAuthStore((s) => s.user);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const logout = useAuthStore((s) => s.logout);
 
   const language = useLanguageStore((s) => s.language);
   const setLanguage = useLanguageStore((s) => s.setLanguage);
@@ -371,6 +372,26 @@ export default function ProfileScreen() {
               <Text style={[styles.syncMsg, { color: currentTheme.colors.success }]}>{syncMessage}</Text>
             )}
           </View>
+        </View>
+
+        {/* Sign Out */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={logout}
+            style={[
+              styles.card,
+              {
+                backgroundColor: currentTheme.colors.surface,
+                borderColor: currentTheme.colors.error,
+                alignItems: 'center',
+              },
+            ]}
+          >
+            <Text style={{ color: currentTheme.colors.error, fontSize: 14, fontWeight: '700' }}>
+              Sign out
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
 

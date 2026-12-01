@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 import { ExamCountdown } from '../types/timetable';
+import { storage } from '../services/storage';
+import { deleteUserSubdoc, upsertUserSubdoc } from '../services/firestoreSync';
 
 interface FocusStoreState {
+  activeUserId: string | null;
   isRunning: boolean;
   timeLeftSeconds: number;
   totalDurationSeconds: number;
   selectedSubjectId: string;
-  pomodoroCycle: number; // 1..4
+  pomodoroCycle: number;
   isBreakMode: boolean;
   activeSoundscape: 'none' | 'rain' | 'white_noise' | 'lofi' | 'library';
   exams: ExamCountdown[];
@@ -14,51 +17,35 @@ interface FocusStoreState {
   startTimer: (durationSeconds?: number, subjectId?: string) => void;
   pauseTimer: () => void;
   resetTimer: () => void;
-  tick: () => boolean; // returns true if completed this tick
+  tick: () => boolean;
   setSubjectId: (id: string) => void;
   setDurationMinutes: (mins: number) => void;
   setSoundscape: (sound: FocusStoreState['activeSoundscape']) => void;
   addExam: (exam: Omit<ExamCountdown, 'id'>) => void;
   removeExam: (id: string) => void;
+  loadUserFocus: (uid: string) => Promise<void>;
+  resetFocus: () => void;
 }
 
-const SEED_EXAMS: ExamCountdown[] = [
-  {
-    id: 'exam-1',
-    title: 'Computer Networks Viva',
-    subjectId: 'sub-cs',
-    date: '2026-12-05',
-    time: '10:00',
-    type: 'viva',
-    room: 'Lab 301',
-  },
-  {
-    id: 'exam-2',
-    title: 'DAA Mid-Sem Exam',
-    subjectId: 'sub-algo',
-    date: '2026-12-10',
-    time: '09:30',
-    type: 'exam',
-    room: 'Exam Hall A',
-  },
-];
-
 export const useFocusStore = create<FocusStoreState>((set, get) => ({
+  activeUserId: null,
   isRunning: false,
   timeLeftSeconds: 25 * 60,
   totalDurationSeconds: 25 * 60,
-  selectedSubjectId: 'sub-cs',
+  selectedSubjectId: '',
   pomodoroCycle: 1,
   isBreakMode: false,
   activeSoundscape: 'none',
-  exams: SEED_EXAMS,
+  exams: [],
 
   startTimer: (durationSeconds, subjectId) => {
     const state = get();
     set({
       isRunning: true,
       totalDurationSeconds: durationSeconds ?? state.totalDurationSeconds,
-      timeLeftSeconds: durationSeconds ?? (state.timeLeftSeconds > 0 ? state.timeLeftSeconds : state.totalDurationSeconds),
+      timeLeftSeconds:
+        durationSeconds ??
+        (state.timeLeftSeconds > 0 ? state.timeLeftSeconds : state.totalDurationSeconds),
       selectedSubjectId: subjectId ?? state.selectedSubjectId,
     });
   },
@@ -92,13 +79,38 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
 
   setSoundscape: (activeSoundscape) => set({ activeSoundscape }),
 
-  addExam: (exam) =>
-    set({
-      exams: [...get().exams, { ...exam, id: `exam-${Date.now()}` }],
-    }),
+  addExam: (exam) => {
+    const uid = get().activeUserId;
+    const created: ExamCountdown = { ...exam, id: `exam-${Date.now()}` };
+    const exams = [...get().exams, created];
+    set({ exams });
+    if (uid) {
+      storage.setItem(`timewise_${uid}_exams`, JSON.stringify(exams));
+      upsertUserSubdoc(uid, 'exams', created.id, created);
+    }
+  },
 
-  removeExam: (id) =>
-    set({
-      exams: get().exams.filter((e) => e.id !== id),
-    }),
+  removeExam: (id) => {
+    const uid = get().activeUserId;
+    const exams = get().exams.filter((e) => e.id !== id);
+    set({ exams });
+    if (uid) {
+      storage.setItem(`timewise_${uid}_exams`, JSON.stringify(exams));
+      deleteUserSubdoc(uid, 'exams', id);
+    }
+  },
+
+  loadUserFocus: async (uid: string) => {
+    set({ activeUserId: uid, exams: [], isRunning: false });
+    try {
+      const stored = await storage.getItem(`timewise_${uid}_exams`);
+      if (stored) set({ exams: JSON.parse(stored) });
+    } catch {
+      // Ignore
+    }
+  },
+
+  resetFocus: () => {
+    set({ activeUserId: null, isRunning: false, exams: [], selectedSubjectId: '' });
+  },
 }));

@@ -18,28 +18,27 @@ import { useFocusStore } from '../../src/stores/useFocusStore';
 import { NowNextCard } from '../../src/components/timetable/NowNextCard';
 import { getTodayDateString } from '../../src/utils/time';
 import { EffectiveSlot } from '../../src/types/timetable';
-import { MoodType } from '../../src/types/theme';
 import { AddSlotModal } from '../../src/components/modals/AddSlotModal';
-import { OnboardingQuizModal } from '../../src/components/modals/OnboardingQuizModal';
-import { getRandomMotivationalQuote } from '../../src/services/aiAssistant';
+import { AddSubjectModal } from '../../src/components/modals/AddSubjectModal';
 
 export default function HomeScreen() {
   const router = useRouter();
   const currentTheme = useThemeStore((s) => s.currentTheme);
-  const mood = useThemeStore((s) => s.mood);
-  const setMood = useThemeStore((s) => s.setMood);
+  const { colors } = currentTheme;
   const user = useAuthStore((s) => s.user);
   const gamification = useGamificationStore((s) => s.profile);
+  const subjects = useTimetableStore((s) => s.subjects);
+  const recurringSlots = useTimetableStore((s) => s.recurringSlots);
   const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
   const startTimer = useFocusStore((s) => s.startTimer);
   const t = useLanguageStore((s) => s.t);
 
-  const [addModalVisible, setAddModalVisible] = useState(false);
-  const [quizVisible, setQuizVisible] = useState(false);
-  const [quote] = useState(getRandomMotivationalQuote());
+  const [addSlotVisible, setAddSlotVisible] = useState(false);
+  const [addSubjectVisible, setAddSubjectVisible] = useState(false);
 
   const todayStr = getTodayDateString();
   const schedule = getScheduleForDate(todayStr);
+  const isBlankWorkspace = subjects.length === 0 || recurringSlots.length === 0;
 
   const totalSlots = schedule.slots.length;
   const completedSlots = schedule.slots.filter((s) => s.isCompleted).length;
@@ -57,169 +56,169 @@ export default function HomeScreen() {
     router.push('/(tabs)/focus');
   };
 
-  const moods: { id: MoodType; label: string; emoji: string }[] = [
-    { id: 'focused', label: 'Focused', emoji: '🎯' },
-    { id: 'calm', label: 'Calm', emoji: '🌿' },
-    { id: 'energetic', label: 'Energetic', emoji: '⚡' },
-    { id: 'exam_mode', label: 'Exam Prep', emoji: '🔥' },
-  ];
-
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: currentTheme.colors.background }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {/* Top Greeting Card (#57) */}
-        <View style={styles.topBar}>
+        {/* Editorial Top Header */}
+        <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <View>
-            <Text style={[styles.greetingSubtitle, { color: currentTheme.colors.textSecondary }]}>
-              {getGreeting()},
+            <Text style={[styles.greetingSubtitle, { color: colors.textSecondary }]}>
+              {getGreeting()}
             </Text>
-            <Text style={[styles.greetingTitle, { color: currentTheme.colors.text }]}>
-              {user?.fullName || 'Student'} {gamification.selectedAvatar}
+            <Text style={[styles.greetingTitle, { color: colors.text }]}>
+              {user?.fullName || 'Workspace'}
             </Text>
           </View>
 
-          <View style={styles.badgeGroup}>
-            <TouchableOpacity
-              onPress={() => setQuizVisible(true)}
-              style={[styles.quizBtn, { backgroundColor: currentTheme.colors.surfaceLight, borderColor: currentTheme.colors.border }]}
-            >
-              <Ionicons name="options-outline" size={16} color={currentTheme.colors.primary} />
-            </TouchableOpacity>
-
-            <View style={[styles.statPill, { backgroundColor: `${currentTheme.colors.warning}1F`, borderColor: currentTheme.colors.warning }]}>
-              <Ionicons name="flame" size={16} color={currentTheme.colors.warning} />
-              <Text style={[styles.statPillText, { color: currentTheme.colors.warning }]}>
+          <View style={styles.metaStrip}>
+            <View style={[styles.metaPill, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <Text style={[styles.metaValue, { color: colors.text }]}>
                 {gamification.currentStreak}d
               </Text>
+              <Text style={[styles.metaLabel, { color: colors.textMuted }]}>streak</Text>
             </View>
-
-            <View style={[styles.statPill, { backgroundColor: `${currentTheme.colors.primary}1F`, borderColor: currentTheme.colors.primary }]}>
-              <Ionicons name="trophy" size={15} color={currentTheme.colors.primary} />
-              <Text style={[styles.statPillText, { color: currentTheme.colors.primary }]}>
-                Lv {gamification.level}
+            <View style={[styles.metaPill, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <Text style={[styles.metaValue, { color: colors.primary }]}>
+                {gamification.xp}
               </Text>
+              <Text style={[styles.metaLabel, { color: colors.textMuted }]}>xp</Text>
             </View>
           </View>
         </View>
 
-        {/* Mood-Based Background Accent Selector (#58) */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moodRow}>
-          {moods.map((m) => {
-            const active = mood === m.id;
-            return (
-              <TouchableOpacity
-                key={m.id}
-                onPress={() => setMood(m.id)}
-                style={[
-                  styles.moodChip,
-                  {
-                    backgroundColor: active ? `${currentTheme.colors.highlight}26` : currentTheme.colors.surface,
-                    borderColor: active ? currentTheme.colors.highlight : currentTheme.colors.border,
-                  },
-                ]}
-              >
-                <Text style={styles.moodEmoji}>{m.emoji}</Text>
-                <Text style={[styles.moodLabel, { color: active ? currentTheme.colors.highlight : currentTheme.colors.textSecondary }]}>
-                  {m.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {/* Daily Progress Tracker (#61) */}
-        <View style={[styles.progressCard, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border }]}>
-          <View style={styles.progressHeader}>
-            <View>
-              <Text style={[styles.progressLabel, { color: currentTheme.colors.textSecondary }]}>
-                {t.todayProgress}
-              </Text>
-              <Text style={[styles.progressStats, { color: currentTheme.colors.text }]}>
-                {completedSlots} of {totalSlots} sessions completed
-              </Text>
-            </View>
-            <Text style={[styles.percentText, { color: currentTheme.colors.primary }]}>
-              {progressPercent}%
+        {/* Blank-Slate Setup Guide when user hasn't configured their environment yet */}
+        {isBlankWorkspace && (
+          <View style={[styles.setupCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.setupEyebrow, { color: colors.primary }]}>
+              NEW WORKSPACE SETUP
             </Text>
-          </View>
+            <Text style={[styles.setupTitle, { color: colors.text }]}>
+              Build your own schedule
+            </Text>
+            <Text style={[styles.setupDesc, { color: colors.textSecondary }]}>
+              Your environment starts completely blank. Add your subjects, define your weekly classes, and customize your theme in Profile.
+            </Text>
 
-          <View style={[styles.progressBarTrack, { backgroundColor: currentTheme.colors.surfaceLight }]}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  backgroundColor: currentTheme.colors.primary,
-                  width: `${progressPercent}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
+            <View style={styles.setupSteps}>
+              <TouchableOpacity
+                onPress={() => setAddSubjectVisible(true)}
+                style={[styles.setupRow, { borderColor: colors.border, backgroundColor: colors.background }]}
+              >
+                <View style={styles.setupRowLeft}>
+                  <Text style={[styles.stepNum, { color: subjects.length > 0 ? colors.success : colors.primary }]}>
+                    {subjects.length > 0 ? '✓' : '01'}
+                  </Text>
+                  <View>
+                    <Text style={[styles.stepTitle, { color: colors.text }]}>
+                      Add your subjects
+                    </Text>
+                    <Text style={[styles.stepSub, { color: colors.textMuted }]}>
+                      {subjects.length} created
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="add" size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
 
-        {/* Happening Now & Next Up */}
-        <NowNextCard onStartFocus={handleStartFocus} />
+              <TouchableOpacity
+                onPress={() => setAddSlotVisible(true)}
+                style={[styles.setupRow, { borderColor: colors.border, backgroundColor: colors.background }]}
+              >
+                <View style={styles.setupRowLeft}>
+                  <Text style={[styles.stepNum, { color: recurringSlots.length > 0 ? colors.success : colors.primary }]}>
+                    {recurringSlots.length > 0 ? '✓' : '02'}
+                  </Text>
+                  <View>
+                    <Text style={[styles.stepTitle, { color: colors.text }]}>
+                      Add weekly timetable slots
+                    </Text>
+                    <Text style={[styles.stepSub, { color: colors.textMuted }]}>
+                      {recurringSlots.length} scheduled
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="add" size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => router.push('/(tabs)/profile')}
+                style={[styles.setupRow, { borderColor: colors.border, backgroundColor: colors.background }]}
+              >
+                <View style={styles.setupRowLeft}>
+                  <Text style={[styles.stepNum, { color: colors.textSecondary }]}>03</Text>
+                  <View>
+                    <Text style={[styles.stepTitle, { color: colors.text }]}>
+                      Choose theme, language & preferences
+                    </Text>
+                    <Text style={[styles.stepSub, { color: colors.textMuted }]}>
+                      Customize appearance in Profile
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Daily Progress */}
+        {totalSlots > 0 && (
+          <View style={[styles.progressCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.progressHeader}>
+              <View>
+                <Text style={[styles.progressLabel, { color: colors.textMuted }]}>
+                  {t.todayProgress}
+                </Text>
+                <Text style={[styles.progressStats, { color: colors.text }]}>
+                  {completedSlots} of {totalSlots} completed
+                </Text>
+              </View>
+              <Text style={[styles.percentText, { color: colors.primary }]}>
+                {progressPercent}%
+              </Text>
+            </View>
+            <View style={[styles.progressBarTrack, { backgroundColor: colors.surfaceLight }]}>
+              <View style={[styles.progressBarFill, { backgroundColor: colors.primary, width: `${progressPercent}%` }]} />
+            </View>
+          </View>
+        )}
+
+        {/* Happening Now & Next */}
+        {recurringSlots.length > 0 && <NowNextCard onStartFocus={handleStartFocus} />}
 
         {/* Quick Actions */}
         <View style={styles.quickActionsRow}>
           <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setAddModalVisible(true)}
-            style={[styles.actionBtn, { backgroundColor: currentTheme.colors.card, borderColor: currentTheme.colors.border }]}
+            activeOpacity={0.75}
+            onPress={() => setAddSubjectVisible(true)}
+            style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: `${currentTheme.colors.primary}22` }]}>
-              <Ionicons name="add-circle" size={22} color={currentTheme.colors.primary} />
-            </View>
-            <Text style={[styles.actionBtnText, { color: currentTheme.colors.text }]}>{t.addSlot}</Text>
+            <Ionicons name="book-outline" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>Add Subject</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => router.push('/(tabs)/assistant' as any)}
-            style={[styles.actionBtn, { backgroundColor: currentTheme.colors.card, borderColor: currentTheme.colors.border }]}
+            activeOpacity={0.75}
+            onPress={() => setAddSlotVisible(true)}
+            style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: `${currentTheme.colors.highlight}22` }]}>
-              <Ionicons name="mic" size={20} color={currentTheme.colors.highlight} />
-            </View>
-            <Text style={[styles.actionBtnText, { color: currentTheme.colors.text }]}>{t.aiAssistant}</Text>
+            <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.addSlot}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={0.75}
             onPress={() => router.push('/(tabs)/timetable')}
-            style={[styles.actionBtn, { backgroundColor: currentTheme.colors.card, borderColor: currentTheme.colors.border }]}
+            style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
-            <View style={[styles.actionIconCircle, { backgroundColor: `${currentTheme.colors.accent}22` }]}>
-              <Ionicons name="calendar" size={20} color={currentTheme.colors.accent} />
-            </View>
-            <Text style={[styles.actionBtnText, { color: currentTheme.colors.text }]}>{t.timetable}</Text>
+            <Ionicons name="calendar-outline" size={18} color={colors.text} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.timetable}</Text>
           </TouchableOpacity>
         </View>
-
-        {/* Smart AI & Motivational Quote Card (#59, #106, #112) */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => router.push('/(tabs)/assistant' as any)}
-          style={[styles.aiCard, { backgroundColor: `${currentTheme.colors.primary}12`, borderColor: currentTheme.colors.primary }]}
-        >
-          <View style={styles.aiHeader}>
-            <View style={[styles.aiSparkleIcon, { backgroundColor: currentTheme.colors.primary }]}>
-              <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-            </View>
-            <Text style={[styles.aiTitle, { color: currentTheme.colors.primary }]}>
-              TimeWise AI Companion
-            </Text>
-          </View>
-          <Text style={[styles.aiMessage, { color: currentTheme.colors.text }]}>
-            "{quote}"
-          </Text>
-          <Text style={[styles.aiHint, { color: currentTheme.colors.primary }]}>
-            Tap to chat or say "Kal viva 2 ghante delay hai" →
-          </Text>
-        </TouchableOpacity>
       </ScrollView>
 
-      <AddSlotModal visible={addModalVisible} onClose={() => setAddModalVisible(false)} />
-      <OnboardingQuizModal visible={quizVisible} onClose={() => setQuizVisible(false)} />
+      <AddSlotModal visible={addSlotVisible} onClose={() => setAddSlotVisible(false)} />
+      <AddSubjectModal visible={addSubjectVisible} onClose={() => setAddSubjectVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -231,43 +230,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
   },
-  greetingSubtitle: { fontSize: 14, fontWeight: '500' },
-  greetingTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
-  badgeGroup: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  quizBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
-  statPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 16,
-    borderWidth: 1,
-    gap: 4,
-  },
-  statPillText: { fontSize: 12, fontWeight: '700' },
-  moodRow: { paddingHorizontal: 16, gap: 8, marginBottom: 4 },
-  moodChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
-  moodEmoji: { fontSize: 13 },
-  moodLabel: { fontSize: 11, fontWeight: '700' },
-  progressCard: { marginHorizontal: 16, marginTop: 10, borderRadius: 14, borderWidth: 1, padding: 14 },
+  greetingSubtitle: { fontSize: 12, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 0.6 },
+  greetingTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.5, marginTop: 2 },
+  metaStrip: { flexDirection: 'row', gap: 8 },
+  metaPill: { flexDirection: 'row', alignItems: 'baseline', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1 },
+  metaValue: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  metaLabel: { fontSize: 11 },
+  setupCard: { marginHorizontal: 18, marginTop: 18, padding: 18, borderRadius: 8, borderWidth: 1 },
+  setupEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 0.9 },
+  setupTitle: { fontSize: 19, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },
+  setupDesc: { fontSize: 13, lineHeight: 20, marginTop: 6, marginBottom: 14 },
+  setupSteps: { gap: 8 },
+  setupRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 6, borderWidth: 1 },
+  setupRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stepNum: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'], width: 22 },
+  stepTitle: { fontSize: 13, fontWeight: '600' },
+  stepSub: { fontSize: 11, marginTop: 1 },
+  progressCard: { marginHorizontal: 18, marginTop: 16, borderRadius: 8, borderWidth: 1, padding: 14 },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  progressLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  progressStats: { fontSize: 14, fontWeight: '700', marginTop: 2 },
-  percentText: { fontSize: 20, fontWeight: '900' },
-  progressBarTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressBarFill: { height: '100%', borderRadius: 4 },
-  quickActionsRow: { flexDirection: 'row', paddingHorizontal: 16, marginTop: 14, gap: 10 },
-  actionBtn: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14, borderWidth: 1 },
-  actionIconCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  actionBtnText: { fontSize: 12, fontWeight: '700' },
-  aiCard: { marginHorizontal: 16, marginTop: 14, padding: 16, borderRadius: 14, borderWidth: 1 },
-  aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  aiSparkleIcon: { width: 24, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  aiTitle: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3 },
-  aiMessage: { fontSize: 13, lineHeight: 19, fontStyle: 'italic' },
-  aiHint: { fontSize: 11, fontWeight: '700', marginTop: 8 },
+  progressLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  progressStats: { fontSize: 14, fontWeight: '600', marginTop: 2 },
+  percentText: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  progressBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  progressBarFill: { height: '100%', borderRadius: 3 },
+  quickActionsRow: { flexDirection: 'row', paddingHorizontal: 18, marginTop: 16, gap: 10 },
+  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 6, borderWidth: 1 },
+  actionBtnText: { fontSize: 12, fontWeight: '600' },
 });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   View,
@@ -13,6 +13,7 @@ import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
 import { SlotType } from '../../types/timetable';
 import { getDayName } from '../../utils/time';
+import { AddSubjectModal } from './AddSubjectModal';
 
 interface AddSlotModalProps {
   visible: boolean;
@@ -21,16 +22,25 @@ interface AddSlotModalProps {
 
 export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const { colors } = currentTheme;
   const subjects = useTimetableStore((s) => s.subjects);
   const addRecurringSlot = useTimetableStore((s) => s.addRecurringSlot);
 
-  const [dayOfWeek, setDayOfWeek] = useState<number>(1); // Monday default
+  const [dayOfWeek, setDayOfWeek] = useState<number>(1);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(subjects[0]?.id || '');
   const [startTime, setStartTime] = useState<string>('09:00');
   const [endTime, setEndTime] = useState<string>('10:00');
   const [slotType, setSlotType] = useState<SlotType>('lecture');
   const [room, setRoom] = useState<string>('');
   const [building, setBuilding] = useState<string>('');
+  const [error, setError] = useState<string>('');
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedSubjectId && subjects.length > 0) {
+      setSelectedSubjectId(subjects[0].id);
+    }
+  }, [subjects, selectedSubjectId]);
 
   const slotTypes: SlotType[] = [
     'lecture',
@@ -42,39 +52,46 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
   ];
 
   const handleSave = () => {
-    if (!selectedSubjectId) return;
+    if (!selectedSubjectId) {
+      setError('Create or select a subject first.');
+      return;
+    }
+    const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+    if (!timeRegex.test(startTime.trim()) || !timeRegex.test(endTime.trim())) {
+      setError('Use 24-hour HH:MM format (e.g. 09:00 and 10:00).');
+      return;
+    }
 
     addRecurringSlot({
       dayOfWeek,
       subjectId: selectedSubjectId,
-      startTime,
-      endTime,
+      startTime: startTime.trim(),
+      endTime: endTime.trim(),
       slotType,
       room: room.trim() || undefined,
       building: building.trim() || undefined,
     });
 
+    setError('');
     onClose();
   };
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
-        <View style={[styles.modalBox, { backgroundColor: currentTheme.colors.card, borderColor: currentTheme.colors.border }]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={[styles.modalTitle, { color: currentTheme.colors.text }]}>
+        <View style={[styles.modalBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.header, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
               Add Recurring Slot
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={22} color={currentTheme.colors.textSecondary} />
+              <Ionicons name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.formScroll} showsVerticalScrollIndicator={false}>
-            {/* Day of Week Selector */}
-            <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-              DAY OF WEEK
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Day of week
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
               {[1, 2, 3, 4, 5, 6, 0].map((d) => (
@@ -85,16 +102,15 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
                   style={[
                     styles.chip,
                     {
-                      backgroundColor:
-                        dayOfWeek === d ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
+                      backgroundColor: dayOfWeek === d ? colors.primary : colors.background,
+                      borderColor: dayOfWeek === d ? colors.primary : colors.border,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.chipText,
-                      { color: dayOfWeek === d ? '#FFFFFF' : currentTheme.colors.text },
+                      { color: dayOfWeek === d ? '#FFFFFF' : colors.text },
                     ]}
                   >
                     {getDayName(d, true)}
@@ -103,83 +119,82 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
               ))}
             </ScrollView>
 
-            {/* Subject Selector */}
-            <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-              SUBJECT
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
-              {subjects.map((sub) => (
-                <TouchableOpacity
-                  key={sub.id}
-                  activeOpacity={0.7}
-                  onPress={() => setSelectedSubjectId(sub.id)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor:
-                        selectedSubjectId === sub.id ? sub.color : currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
-                    },
-                  ]}
-                >
-                  <Text
+            <View style={styles.subHeaderRow}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                Subject
+              </Text>
+              <TouchableOpacity onPress={() => setSubjectModalOpen(true)}>
+                <Text style={[styles.newSubLink, { color: colors.primary }]}>+ New subject</Text>
+              </TouchableOpacity>
+            </View>
+
+            {subjects.length === 0 ? (
+              <TouchableOpacity
+                onPress={() => setSubjectModalOpen(true)}
+                style={[styles.emptySubBtn, { borderColor: colors.primary, backgroundColor: `${colors.primary}10` }]}
+              >
+                <Text style={[styles.emptySubText, { color: colors.primary }]}>
+                  No subjects yet — tap to create your first subject
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+                {subjects.map((sub) => (
+                  <TouchableOpacity
+                    key={sub.id}
+                    activeOpacity={0.7}
+                    onPress={() => setSelectedSubjectId(sub.id)}
                     style={[
-                      styles.chipText,
-                      { color: selectedSubjectId === sub.id ? '#FFFFFF' : currentTheme.colors.text },
+                      styles.chip,
+                      {
+                        backgroundColor: selectedSubjectId === sub.id ? sub.color : colors.background,
+                        borderColor: selectedSubjectId === sub.id ? sub.color : colors.border,
+                      },
                     ]}
                   >
-                    {sub.shortCode} - {sub.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: selectedSubjectId === sub.id ? '#FFFFFF' : colors.text },
+                      ]}
+                    >
+                      {sub.shortCode} · {sub.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
 
-            {/* Time Inputs */}
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-                  START TIME (HH:MM)
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  Start (HH:MM)
                 </Text>
                 <TextInput
                   value={startTime}
                   onChangeText={setStartTime}
                   placeholder="09:00"
-                  placeholderTextColor={currentTheme.colors.textMuted}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
-                      color: currentTheme.colors.text,
-                    },
-                  ]}
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                 />
               </View>
 
               <View style={styles.col}>
-                <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-                  END TIME (HH:MM)
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  End (HH:MM)
                 </Text>
                 <TextInput
                   value={endTime}
                   onChangeText={setEndTime}
                   placeholder="10:00"
-                  placeholderTextColor={currentTheme.colors.textMuted}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
-                      color: currentTheme.colors.text,
-                    },
-                  ]}
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                 />
               </View>
             </View>
 
-            {/* Slot Type Selector */}
-            <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-              SLOT TYPE
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              Slot type
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
               {slotTypes.map((type) => (
@@ -190,161 +205,93 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
                   style={[
                     styles.chip,
                     {
-                      backgroundColor:
-                        slotType === type ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
+                      backgroundColor: slotType === type ? colors.primary : colors.background,
+                      borderColor: slotType === type ? colors.primary : colors.border,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.chipText,
-                      { color: slotType === type ? '#FFFFFF' : currentTheme.colors.text },
+                      { color: slotType === type ? '#FFFFFF' : colors.text },
                     ]}
                   >
-                    {type.toUpperCase()}
+                    {type.replace('_', ' ')}
                   </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
 
-            {/* Room & Building */}
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-                  ROOM / LAB
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  Room / Lab
                 </Text>
                 <TextInput
                   value={room}
                   onChangeText={setRoom}
-                  placeholder="e.g. Lab 301"
-                  placeholderTextColor={currentTheme.colors.textMuted}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
-                      color: currentTheme.colors.text,
-                    },
-                  ]}
+                  placeholder="Optional"
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                 />
               </View>
 
               <View style={styles.col}>
-                <Text style={[styles.fieldLabel, { color: currentTheme.colors.textSecondary }]}>
-                  BUILDING
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                  Building
                 </Text>
                 <TextInput
                   value={building}
                   onChangeText={setBuilding}
-                  placeholder="e.g. Main Block"
-                  placeholderTextColor={currentTheme.colors.textMuted}
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: currentTheme.colors.surfaceLight,
-                      borderColor: currentTheme.colors.border,
-                      color: currentTheme.colors.text,
-                    },
-                  ]}
+                  placeholder="Optional"
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
                 />
               </View>
             </View>
+
+            {Boolean(error) && (
+              <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
+            )}
           </ScrollView>
 
-          {/* Footer Save Button */}
-          <View style={[styles.footer, { borderTopColor: currentTheme.colors.border }]}>
+          <View style={[styles.footer, { borderTopColor: colors.border }]}>
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleSave}
-              style={[styles.saveButton, { backgroundColor: currentTheme.colors.primary }]}
+              style={[styles.saveButton, { backgroundColor: colors.primary }]}
             >
-              <Text style={styles.saveButtonText}>Save Recurring Slot</Text>
+              <Text style={styles.saveButtonText}>Save Slot</Text>
             </TouchableOpacity>
           </View>
         </View>
       </View>
+
+      <AddSubjectModal visible={subjectModalOpen} onClose={() => setSubjectModalOpen(false)} />
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
-  },
-  modalBox: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    maxHeight: '85%',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 18,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  formScroll: {
-    paddingHorizontal: 18,
-  },
-  fieldLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginTop: 12,
-    marginBottom: 6,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    marginBottom: 6,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  twoCol: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  col: {
-    flex: 1,
-  },
-  input: {
-    height: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    fontSize: 14,
-  },
-  footer: {
-    padding: 16,
-    borderTopWidth: 1,
-  },
-  saveButton: {
-    height: 48,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
-  },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  modalBox: { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, maxHeight: '88%' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
+  modalTitle: { fontSize: 16, fontWeight: '700' },
+  closeBtn: { padding: 4 },
+  formScroll: { paddingHorizontal: 16, paddingBottom: 14 },
+  subHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 6 },
+  newSubLink: { fontSize: 12, fontWeight: '600' },
+  fieldLabel: { fontSize: 12, fontWeight: '600', marginTop: 12, marginBottom: 6 },
+  chipRow: { flexDirection: 'row', marginBottom: 4 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 6, borderWidth: 1, marginRight: 8 },
+  chipText: { fontSize: 12, fontWeight: '600' },
+  emptySubBtn: { padding: 12, borderRadius: 6, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center' },
+  emptySubText: { fontSize: 12, fontWeight: '600' },
+  twoCol: { flexDirection: 'row', gap: 12 },
+  col: { flex: 1 },
+  input: { height: 42, borderRadius: 6, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
+  errorText: { fontSize: 12, fontWeight: '600', marginTop: 10 },
+  footer: { padding: 16, borderTopWidth: 1 },
+  saveButton: { height: 44, borderRadius: 6, justifyContent: 'center', alignItems: 'center' },
+  saveButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
 });

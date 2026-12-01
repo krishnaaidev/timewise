@@ -233,4 +233,4 @@ export const THEMES: Record<Exclude<ThemeId, 'custom'>, AppTheme> = {
   },
 };
 
-export const DEFAULT_THEME_ID = 'midnight' as const;
+export const DEFAULT_THEME_ID = 'paper' as const;

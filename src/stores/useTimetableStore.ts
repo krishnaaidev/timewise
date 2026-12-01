@@ -7,7 +7,6 @@ import {
   DaySchedule,
   TimetableViewMode,
 } from '../types/timetable';
-import { INITIAL_SUBJECTS } from '../constants/Subjects';
 import { storage } from '../services/storage';
 import {
   resolveScheduleForDate,
@@ -18,23 +17,28 @@ import {
   getCurrentMinutesOfDay,
   getTodayDateString,
 } from '../utils/time';
+import {
+  deleteUserSubdoc,
+  fetchUserTimetableFromFirestore,
+  upsertUserSubdoc,
+} from '../services/firestoreSync';
 
 interface TimetableStoreState {
+  activeUserId: string | null;
   subjects: Subject[];
   recurringSlots: RecurringSlot[];
   exceptions: ScheduleException[];
-  selectedDate: string; // 'YYYY-MM-DD'
+  selectedDate: string;
   viewMode: TimetableViewMode;
   autoRearrangeEnabled: boolean;
-  completedSlotIds: Record<string, boolean>; // key: `${slotId}-${date}`
+  completedSlotIds: Record<string, boolean>;
 
-  // Actions
   setSelectedDate: (date: string) => void;
   setViewMode: (mode: TimetableViewMode) => void;
   setAutoRearrangeEnabled: (enabled: boolean) => void;
-  restoreBackupData: (subjects: Subject[], recurringSlots: RecurringSlot[], exceptions: ScheduleException[]) => void;
   addSubject: (subject: Omit<Subject, 'id'>) => Subject;
   updateSubject: (id: string, partial: Partial<Subject>) => void;
+  deleteSubject: (id: string) => void;
   addRecurringSlot: (slot: Omit<RecurringSlot, 'id'>) => RecurringSlot;
   updateRecurringSlot: (id: string, partial: Partial<RecurringSlot>) => void;
   deleteRecurringSlot: (id: string) => void;
@@ -43,260 +47,108 @@ interface TimetableStoreState {
   ) => ScheduleException;
   removeException: (exceptionId: string) => void;
   toggleSlotCompleted: (effectiveSlotId: string) => void;
+  restoreBackupData: (
+    subjects: Subject[],
+    recurringSlots: RecurringSlot[],
+    exceptions: ScheduleException[]
+  ) => void;
 
-  // Resolvers & Queries
   getScheduleForDate: (date: string) => DaySchedule;
   getNowAndNext: () => { nowSlot: EffectiveSlot | null; nextSlot: EffectiveSlot | null };
   getSubjectById: (id: string) => Subject | undefined;
 
-  loadInitialData: () => Promise<void>;
+  loadUserTimetable: (uid: string) => Promise<void>;
+  resetWorkspace: () => void;
 }
 
-// Initial realistic University Timetable for CS Engineering student
-const SEED_RECURRING_SLOTS: RecurringSlot[] = [
-  // Monday (dayOfWeek: 1)
-  {
-    id: 'slot-mon-1',
-    dayOfWeek: 1,
-    startTime: '09:00',
-    endTime: '10:00',
-    subjectId: 'sub-cs',
-    slotType: 'lecture',
-    room: 'Lab 301',
-    building: 'CS Block',
-  },
-  {
-    id: 'slot-mon-2',
-    dayOfWeek: 1,
-    startTime: '10:15',
-    endTime: '11:15',
-    subjectId: 'sub-algo',
-    slotType: 'lecture',
-    room: 'Hall B',
-    building: 'Main Block',
-  },
-  {
-    id: 'slot-mon-break',
-    dayOfWeek: 1,
-    startTime: '11:15',
-    endTime: '11:45',
-    subjectId: 'sub-break',
-    slotType: 'break',
-    room: 'Cafeteria',
-  },
-  {
-    id: 'slot-mon-3',
-    dayOfWeek: 1,
-    startTime: '11:45',
-    endTime: '13:15',
-    subjectId: 'sub-db',
-    slotType: 'lab',
-    room: 'Database Lab 2',
-    building: 'Tech Annex',
-  },
-  {
-    id: 'slot-mon-4',
-    dayOfWeek: 1,
-    startTime: '14:00',
-    endTime: '15:00',
-    subjectId: 'sub-ai',
-    slotType: 'lecture',
-    room: 'Hall A',
-  },
-  {
-    id: 'slot-mon-fit',
-    dayOfWeek: 1,
-    startTime: '17:30',
-    endTime: '18:30',
-    subjectId: 'sub-exercise',
-    slotType: 'exercise',
-    room: 'Campus Gym',
-  },
-
-  // Tuesday (dayOfWeek: 2)
-  {
-    id: 'slot-tue-1',
-    dayOfWeek: 2,
-    startTime: '09:30',
-    endTime: '10:30',
-    subjectId: 'sub-math',
-    slotType: 'lecture',
-    room: 'Hall C',
-  },
-  {
-    id: 'slot-tue-2',
-    dayOfWeek: 2,
-    startTime: '10:45',
-    endTime: '12:15',
-    subjectId: 'sub-cs',
-    slotType: 'lab',
-    room: 'Networking Lab',
-  },
-  {
-    id: 'slot-tue-3',
-    dayOfWeek: 2,
-    startTime: '13:30',
-    endTime: '14:30',
-    subjectId: 'sub-algo',
-    slotType: 'tutorial',
-    room: 'Room 104',
-  },
-
-  // Wednesday (dayOfWeek: 3)
-  {
-    id: 'slot-wed-1',
-    dayOfWeek: 3,
-    startTime: '09:00',
-    endTime: '10:00',
-    subjectId: 'sub-ai',
-    slotType: 'lecture',
-    room: 'Hall A',
-  },
-  {
-    id: 'slot-wed-2',
-    dayOfWeek: 3,
-    startTime: '10:15',
-    endTime: '11:15',
-    subjectId: 'sub-db',
-    slotType: 'lecture',
-    room: 'Hall B',
-  },
-  {
-    id: 'slot-wed-3',
-    dayOfWeek: 3,
-    startTime: '14:00',
-    endTime: '16:00',
-    subjectId: 'sub-self',
-    slotType: 'self_study',
-    room: 'Central Library',
-  },
-
-  // Thursday (dayOfWeek: 4)
-  {
-    id: 'slot-thu-1',
-    dayOfWeek: 4,
-    startTime: '09:00',
-    endTime: '10:30',
-    subjectId: 'sub-algo',
-    slotType: 'lecture',
-    room: 'Hall B',
-  },
-  {
-    id: 'slot-thu-2',
-    dayOfWeek: 4,
-    startTime: '11:00',
-    endTime: '12:30',
-    subjectId: 'sub-math',
-    slotType: 'lecture',
-    room: 'Hall C',
-  },
-  {
-    id: 'slot-thu-fit',
-    dayOfWeek: 4,
-    startTime: '17:30',
-    endTime: '18:30',
-    subjectId: 'sub-exercise',
-    slotType: 'exercise',
-    room: 'Campus Gym',
-  },
-
-  // Friday (dayOfWeek: 5)
-  {
-    id: 'slot-fri-1',
-    dayOfWeek: 5,
-    startTime: '09:30',
-    endTime: '11:00',
-    subjectId: 'sub-cs',
-    slotType: 'lecture',
-    room: 'Lab 301',
-  },
-  {
-    id: 'slot-fri-2',
-    dayOfWeek: 5,
-    startTime: '11:30',
-    endTime: '13:00',
-    subjectId: 'sub-ai',
-    slotType: 'lab',
-    room: 'AI Studio',
-  },
-  {
-    id: 'slot-fri-3',
-    dayOfWeek: 5,
-    startTime: '14:30',
-    endTime: '16:00',
-    subjectId: 'sub-self',
-    slotType: 'self_study',
-    room: 'Open Study Hall',
-  },
-];
-
 export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
-  subjects: INITIAL_SUBJECTS,
-  recurringSlots: SEED_RECURRING_SLOTS,
+  activeUserId: null,
+  subjects: [],
+  recurringSlots: [],
   exceptions: [],
   selectedDate: getTodayDateString(),
   viewMode: 'day',
   autoRearrangeEnabled: true,
   completedSlotIds: {},
 
-  setSelectedDate: (date: string) => set({ selectedDate: date }),
-  setViewMode: (mode: TimetableViewMode) => set({ viewMode: mode }),
-  setAutoRearrangeEnabled: (enabled: boolean) => set({ autoRearrangeEnabled: enabled }),
+  setSelectedDate: (date) => set({ selectedDate: date }),
+  setViewMode: (mode) => set({ viewMode: mode }),
+  setAutoRearrangeEnabled: (enabled) => set({ autoRearrangeEnabled: enabled }),
 
-  restoreBackupData: (subjects, recurringSlots, exceptions) => {
-    set({ subjects, recurringSlots, exceptions });
-    storage.setItem('timewise_subjects', JSON.stringify(subjects));
-    storage.setItem('timewise_recurring_slots', JSON.stringify(recurringSlots));
-    storage.setItem('timewise_exceptions', JSON.stringify(exceptions));
-  },
-
-  getSubjectById: (id: string) => {
-    return get().subjects.find((s) => s.id === id);
-  },
+  getSubjectById: (id) => get().subjects.find((s) => s.id === id),
 
   addSubject: (newSub) => {
-    const created: Subject = {
-      ...newSub,
-      id: `sub-${Date.now()}`,
-    };
+    const uid = get().activeUserId;
+    const created: Subject = { ...newSub, id: `sub-${Date.now()}` };
     const subjects = [...get().subjects, created];
     set({ subjects });
-    storage.setItem('timewise_subjects', JSON.stringify(subjects));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_subjects`, JSON.stringify(subjects));
+      upsertUserSubdoc(uid, 'subjects', created.id, created);
+    }
     return created;
   },
 
   updateSubject: (id, partial) => {
+    const uid = get().activeUserId;
     const subjects = get().subjects.map((s) => (s.id === id ? { ...s, ...partial } : s));
     set({ subjects });
-    storage.setItem('timewise_subjects', JSON.stringify(subjects));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_subjects`, JSON.stringify(subjects));
+      const updated = subjects.find((s) => s.id === id);
+      if (updated) upsertUserSubdoc(uid, 'subjects', id, updated);
+    }
+  },
+
+  deleteSubject: (id) => {
+    const uid = get().activeUserId;
+    const subjects = get().subjects.filter((s) => s.id !== id);
+    const recurringSlots = get().recurringSlots.filter((sl) => sl.subjectId !== id);
+    set({ subjects, recurringSlots });
+    if (uid) {
+      storage.setItem(`timewise_${uid}_subjects`, JSON.stringify(subjects));
+      storage.setItem(`timewise_${uid}_slots`, JSON.stringify(recurringSlots));
+      deleteUserSubdoc(uid, 'subjects', id);
+    }
   },
 
   addRecurringSlot: (newSlot) => {
-    const created: RecurringSlot = {
-      ...newSlot,
-      id: `slot-${Date.now()}`,
-    };
+    const uid = get().activeUserId;
+    const created: RecurringSlot = { ...newSlot, id: `slot-${Date.now()}` };
     const recurringSlots = [...get().recurringSlots, created];
     set({ recurringSlots });
-    storage.setItem('timewise_recurring_slots', JSON.stringify(recurringSlots));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_slots`, JSON.stringify(recurringSlots));
+      upsertUserSubdoc(uid, 'recurring_slots', created.id, created);
+    }
     return created;
   },
 
   updateRecurringSlot: (id, partial) => {
+    const uid = get().activeUserId;
     const recurringSlots = get().recurringSlots.map((s) =>
       s.id === id ? { ...s, ...partial } : s
     );
     set({ recurringSlots });
-    storage.setItem('timewise_recurring_slots', JSON.stringify(recurringSlots));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_slots`, JSON.stringify(recurringSlots));
+      const updated = recurringSlots.find((s) => s.id === id);
+      if (updated) upsertUserSubdoc(uid, 'recurring_slots', id, updated);
+    }
   },
 
   deleteRecurringSlot: (id) => {
+    const uid = get().activeUserId;
     const recurringSlots = get().recurringSlots.filter((s) => s.id !== id);
     set({ recurringSlots });
-    storage.setItem('timewise_recurring_slots', JSON.stringify(recurringSlots));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_slots`, JSON.stringify(recurringSlots));
+      deleteUserSubdoc(uid, 'recurring_slots', id);
+    }
   },
 
   createException: (excData) => {
+    const uid = get().activeUserId;
     const created: ScheduleException = {
       ...excData,
       id: `exc-${Date.now()}`,
@@ -304,29 +156,45 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
     };
     const exceptions = [...get().exceptions, created];
     set({ exceptions });
-    storage.setItem('timewise_exceptions', JSON.stringify(exceptions));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_exceptions`, JSON.stringify(exceptions));
+      upsertUserSubdoc(uid, 'schedule_exceptions', created.id, created);
+    }
     return created;
   },
 
-  removeException: (exceptionId: string) => {
+  removeException: (exceptionId) => {
+    const uid = get().activeUserId;
     const exceptions = get().exceptions.filter((e) => e.id !== exceptionId);
     set({ exceptions });
-    storage.setItem('timewise_exceptions', JSON.stringify(exceptions));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_exceptions`, JSON.stringify(exceptions));
+      deleteUserSubdoc(uid, 'schedule_exceptions', exceptionId);
+    }
   },
 
-  toggleSlotCompleted: (effectiveSlotId: string) => {
+  toggleSlotCompleted: (effectiveSlotId) => {
     const current = { ...get().completedSlotIds };
     current[effectiveSlotId] = !current[effectiveSlotId];
     set({ completedSlotIds: current });
   },
 
-  getScheduleForDate: (date: string) => {
+  restoreBackupData: (subjects, recurringSlots, exceptions) => {
+    const uid = get().activeUserId;
+    set({ subjects, recurringSlots, exceptions });
+    if (uid) {
+      storage.setItem(`timewise_${uid}_subjects`, JSON.stringify(subjects));
+      storage.setItem(`timewise_${uid}_slots`, JSON.stringify(recurringSlots));
+      storage.setItem(`timewise_${uid}_exceptions`, JSON.stringify(exceptions));
+    }
+  },
+
+  getScheduleForDate: (date) => {
     const { recurringSlots, exceptions, completedSlotIds, autoRearrangeEnabled } = get();
     const daySchedule = resolveScheduleForDate(date, recurringSlots, exceptions);
     const resolvedSlots = autoRearrangeEnabled
       ? autoRearrangeSlots(daySchedule.slots)
       : daySchedule.slots;
-    // Annotate completion
     const slots = resolvedSlots.map((slot) => ({
       ...slot,
       isCompleted: Boolean(completedSlotIds[slot.id]),
@@ -337,27 +205,45 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
   getNowAndNext: () => {
     const today = getTodayDateString();
     const schedule = get().getScheduleForDate(today);
-    const currentMinutes = getCurrentMinutesOfDay();
-    return getNowAndNextSlots(schedule.slots, currentMinutes);
+    return getNowAndNextSlots(schedule.slots, getCurrentMinutesOfDay());
   },
 
-  loadInitialData: async () => {
+  loadUserTimetable: async (uid: string) => {
+    set({ activeUserId: uid, subjects: [], recurringSlots: [], exceptions: [], completedSlotIds: {} });
     try {
-      const storedSubjects = await storage.getItem('timewise_subjects');
-      const storedSlots = await storage.getItem('timewise_recurring_slots');
-      const storedExceptions = await storage.getItem('timewise_exceptions');
+      const remote = await fetchUserTimetableFromFirestore(uid);
+      if (remote) {
+        set({
+          subjects: remote.subjects,
+          recurringSlots: remote.recurringSlots,
+          exceptions: remote.exceptions,
+        });
+        return;
+      }
 
-      if (storedSubjects) {
-        set({ subjects: JSON.parse(storedSubjects) });
-      }
-      if (storedSlots) {
-        set({ recurringSlots: JSON.parse(storedSlots) });
-      }
-      if (storedExceptions) {
-        set({ exceptions: JSON.parse(storedExceptions) });
-      }
+      const [storedSubjects, storedSlots, storedExceptions] = await Promise.all([
+        storage.getItem(`timewise_${uid}_subjects`),
+        storage.getItem(`timewise_${uid}_slots`),
+        storage.getItem(`timewise_${uid}_exceptions`),
+      ]);
+
+      set({
+        subjects: storedSubjects ? JSON.parse(storedSubjects) : [],
+        recurringSlots: storedSlots ? JSON.parse(storedSlots) : [],
+        exceptions: storedExceptions ? JSON.parse(storedExceptions) : [],
+      });
     } catch (e) {
-      console.warn('Error loading stored timetable:', e);
+      console.warn('Error loading user timetable:', e);
     }
+  },
+
+  resetWorkspace: () => {
+    set({
+      activeUserId: null,
+      subjects: [],
+      recurringSlots: [],
+      exceptions: [],
+      completedSlotIds: {},
+    });
   },
 }));
