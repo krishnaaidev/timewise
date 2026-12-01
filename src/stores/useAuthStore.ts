@@ -42,6 +42,21 @@ interface AuthStoreState {
 const LOCAL_ACCOUNTS_KEY = 'timewise_local_accounts_v1';
 const ACTIVE_LOCAL_UID_KEY = 'timewise_active_uid_v1';
 
+function buildProfileFromFirebaseUser(fbUser: {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+}): UserProfile {
+  return {
+    id: fbUser.uid,
+    email: fbUser.email || '',
+    fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Student',
+    avatarUrl: fbUser.photoURL || undefined,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 export const useAuthStore = create<AuthStoreState>((set, get) => ({
   user: null,
   isLoading: false,
@@ -50,25 +65,22 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   initializeAuth: async () => {
     if (isFirebaseConfigured && auth) {
-      try {
-        await getRedirectResult(auth);
-      } catch {
-        // Ignore redirect errors on initial load
-      }
-      onAuthStateChanged(auth, async (fbUser) => {
+      getRedirectResult(auth).catch(() => {});
+
+      onAuthStateChanged(auth, (fbUser) => {
         if (fbUser) {
-          const remoteProfile = await fetchUserProfileFromFirestore(fbUser.uid);
-          const profile: UserProfile = remoteProfile || {
-            id: fbUser.uid,
-            email: fbUser.email || '',
-            fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Student',
-            avatarUrl: fbUser.photoURL || undefined,
-            createdAt: new Date().toISOString(),
-          };
-          if (!remoteProfile) {
-            await saveUserProfileToFirestore(profile);
-          }
-          set({ user: profile, isAuthenticated: true, isInitialized: true });
+          const baseProfile = buildProfileFromFirebaseUser(fbUser);
+          // Unblock UI immediately without waiting on Firestore network latency
+          set({ user: baseProfile, isAuthenticated: true, isInitialized: true });
+
+          // Hydrate/sync profile in background
+          fetchUserProfileFromFirestore(fbUser.uid).then((remote) => {
+            if (remote) {
+              set({ user: remote });
+            } else {
+              saveUserProfileToFirestore(baseProfile);
+            }
+          });
         } else {
           set({ user: null, isAuthenticated: false, isInitialized: true });
         }
@@ -76,7 +88,6 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return;
     }
 
-    // Local per-user session fallback when Firebase env keys are not yet supplied
     try {
       const activeUid = await storage.getItem(ACTIVE_LOCAL_UID_KEY);
       if (activeUid) {
@@ -105,19 +116,16 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     try {
       if (isFirebaseConfigured && auth) {
         const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-        const fbUser = cred.user;
-        const remote = await fetchUserProfileFromFirestore(fbUser.uid);
-        const profile: UserProfile = remote || {
-          id: fbUser.uid,
-          email: fbUser.email || cleanEmail,
-          fullName: fbUser.displayName || cleanEmail.split('@')[0],
-          createdAt: new Date().toISOString(),
-        };
+        const profile = buildProfileFromFirebaseUser(cred.user);
         set({ user: profile, isAuthenticated: true, isLoading: false });
+
+        // Background profile fetch (never blocks login)
+        fetchUserProfileFromFirestore(cred.user.uid).then((remote) => {
+          if (remote) set({ user: remote });
+        });
         return { success: true };
       }
 
-      // Local account verification
       const rawAccounts = await storage.getItem(LOCAL_ACCOUNTS_KEY);
       const accounts: LocalAccountRecord[] = rawAccounts ? JSON.parse(rawAccounts) : [];
       const found = accounts.find(
@@ -161,15 +169,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     try {
       if (isFirebaseConfigured && auth) {
         const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        await fbUpdateProfile(cred.user, { displayName: cleanName });
         const profile: UserProfile = {
           id: cred.user.uid,
           email: cleanEmail,
           fullName: cleanName,
           createdAt: new Date().toISOString(),
         };
-        await saveUserProfileToFirestore(profile);
+
+        // Immediately enter workspace; update displayName & Firestore in background
         set({ user: profile, isAuthenticated: true, isLoading: false });
+        fbUpdateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+        saveUserProfileToFirestore(profile);
         return { success: true };
       }
 
@@ -215,19 +225,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         const provider = new GoogleAuthProvider();
         try {
           const cred = await signInWithPopup(auth, provider);
-          const fbUser = cred.user;
-          const remote = await fetchUserProfileFromFirestore(fbUser.uid);
-          const profile: UserProfile = remote || {
-            id: fbUser.uid,
-            email: fbUser.email || '',
-            fullName: fbUser.displayName || 'Student',
-            avatarUrl: fbUser.photoURL || undefined,
-            createdAt: new Date().toISOString(),
-          };
-          if (!remote) {
-            await saveUserProfileToFirestore(profile);
-          }
+          const profile = buildProfileFromFirebaseUser(cred.user);
           set({ user: profile, isAuthenticated: true, isLoading: false });
+
+          // Background Firestore sync (never blocks login)
+          fetchUserProfileFromFirestore(cred.user.uid).then((remote) => {
+            if (remote) {
+              set({ user: remote });
+            } else {
+              saveUserProfileToFirestore(profile);
+            }
+          });
           return { success: true };
         } catch (popupErr: any) {
           if (popupErr?.code === 'auth/popup-blocked') {
@@ -253,8 +261,8 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     if (!current) return;
     const updated = { ...current, ...partial };
     set({ user: updated });
-    await storage.setItem(`timewise_${current.id}_profile`, JSON.stringify(updated));
-    await saveUserProfileToFirestore(updated);
+    storage.setItem(`timewise_${current.id}_profile`, JSON.stringify(updated));
+    saveUserProfileToFirestore(updated);
   },
 
   logout: async () => {

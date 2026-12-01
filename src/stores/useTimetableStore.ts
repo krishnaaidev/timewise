@@ -211,16 +211,7 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
   loadUserTimetable: async (uid: string) => {
     set({ activeUserId: uid, subjects: [], recurringSlots: [], exceptions: [], completedSlotIds: {} });
     try {
-      const remote = await fetchUserTimetableFromFirestore(uid);
-      if (remote) {
-        set({
-          subjects: remote.subjects,
-          recurringSlots: remote.recurringSlots,
-          exceptions: remote.exceptions,
-        });
-        return;
-      }
-
+      // Load local storage immediately (0ms) so UI renders without waiting on Firestore
       const [storedSubjects, storedSlots, storedExceptions] = await Promise.all([
         storage.getItem(`timewise_${uid}_subjects`),
         storage.getItem(`timewise_${uid}_slots`),
@@ -231,6 +222,22 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
         subjects: storedSubjects ? JSON.parse(storedSubjects) : [],
         recurringSlots: storedSlots ? JSON.parse(storedSlots) : [],
         exceptions: storedExceptions ? JSON.parse(storedExceptions) : [],
+      });
+
+      // Hydrate from Firestore in background if available
+      fetchUserTimetableFromFirestore(uid).then((remote) => {
+        if (!remote) return;
+        const hasRemoteData =
+          remote.subjects.length > 0 ||
+          remote.recurringSlots.length > 0 ||
+          remote.exceptions.length > 0;
+        if (hasRemoteData) {
+          set({
+            subjects: remote.subjects,
+            recurringSlots: remote.recurringSlots,
+            exceptions: remote.exceptions,
+          });
+        }
       });
     } catch (e) {
       console.warn('Error loading user timetable:', e);
