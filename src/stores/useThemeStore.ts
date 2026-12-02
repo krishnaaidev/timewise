@@ -42,6 +42,7 @@ export const CHARACTER_LIVE_THEMES: CharacterThemeMeta[] = [
 ];
 
 interface ThemeStoreState {
+  activeUserId: string | null;
   themeId: ThemeId;
   mode: ThemeMode;
   density: LayoutDensity;
@@ -70,7 +71,7 @@ interface ThemeStoreState {
   applyCustomTheme: (theme: AppTheme) => void;
   importThemeJson: (jsonStr: string) => { success: boolean; error?: string };
   exportCurrentThemeJson: () => string;
-  loadSavedTheme: () => Promise<void>;
+  loadSavedTheme: (uid?: string) => Promise<void>;
 }
 
 const MOOD_TINTS: Record<MoodType, string> = {
@@ -82,6 +83,7 @@ const MOOD_TINTS: Record<MoodType, string> = {
 };
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
+  activeUserId: null,
   themeId: DEFAULT_THEME_ID,
   mode: 'light',
   density: 'comfortable',
@@ -100,12 +102,14 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   currentTheme: THEMES[DEFAULT_THEME_ID],
 
   setThemeId: (id: ThemeId) => {
+    const uid = get().activeUserId;
     const selected =
       id === 'custom'
         ? get().savedCustomThemes[0] || THEMES[DEFAULT_THEME_ID]
         : THEMES[id as Exclude<ThemeId, 'custom'>] || THEMES[DEFAULT_THEME_ID];
     set({ themeId: id, currentTheme: selected });
     storage.setItem('timewise_theme_id', id);
+    if (uid) storage.setItem(`timewise_${uid}_theme_id`, id);
   },
 
   setMode: (mode: ThemeMode) => {
@@ -144,11 +148,14 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   },
 
   setLiveMotion: (liveMotion: LiveMotionPreset) => {
+    const uid = get().activeUserId;
     set({ liveMotion });
     storage.setItem('timewise_live_motion', liveMotion);
+    if (uid) storage.setItem(`timewise_${uid}_live_motion`, liveMotion);
   },
 
   applyCharacterLiveTheme: (presetId: LiveMotionPreset) => {
+    const uid = get().activeUserId;
     const meta = CHARACTER_LIVE_THEMES.find((c) => c.id === presetId);
     if (!meta) {
       get().setLiveMotion(presetId);
@@ -174,13 +181,21 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
         highlight: meta.primary,
       },
     };
+    const nextSaved = [themed, ...get().savedCustomThemes.slice(0, 4)];
     set({
       liveMotion: presetId,
       themeId: 'custom',
       currentTheme: themed,
+      savedCustomThemes: nextSaved,
     });
     storage.setItem('timewise_live_motion', presetId);
-    storage.setItem('timewise_custom_themes', JSON.stringify([themed, ...get().savedCustomThemes.slice(0, 4)]));
+    storage.setItem('timewise_theme_id', 'custom');
+    storage.setItem('timewise_custom_themes', JSON.stringify(nextSaved));
+    if (uid) {
+      storage.setItem(`timewise_${uid}_live_motion`, presetId);
+      storage.setItem(`timewise_${uid}_theme_id`, 'custom');
+      storage.setItem(`timewise_${uid}_custom_themes`, JSON.stringify(nextSaved));
+    }
   },
 
   setCustomWallpaper: (cfg: Partial<CustomWallpaperConfig>) => {
@@ -275,14 +290,16 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     return JSON.stringify(get().currentTheme, null, 2);
   },
 
-  loadSavedTheme: async () => {
+  loadSavedTheme: async (uid?: string) => {
+    if (uid) set({ activeUserId: uid });
+    const prefix = uid ? `timewise_${uid}_` : 'timewise_';
     try {
-      const savedTheme = (await storage.getItem('timewise_theme_id')) as ThemeId | null;
+      const savedTheme = (await storage.getItem(`${prefix}theme_id`)) as ThemeId | null;
       const savedMode = (await storage.getItem('timewise_theme_mode')) as ThemeMode | null;
       const savedDensity = (await storage.getItem('timewise_density')) as LayoutDensity | null;
       const savedFont = (await storage.getItem('timewise_font_style')) as FontStyle | null;
-      const savedMotion = (await storage.getItem('timewise_live_motion')) as LiveMotionPreset | null;
-      const savedCustoms = await storage.getItem('timewise_custom_themes');
+      const savedMotion = (await storage.getItem(`${prefix}live_motion`)) as LiveMotionPreset | null;
+      const savedCustoms = await storage.getItem(`${prefix}custom_themes`);
       const savedWallpaper = await storage.getItem('timewise_custom_wallpaper');
 
       if (savedCustoms) {

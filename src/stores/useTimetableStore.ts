@@ -174,9 +174,13 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
   },
 
   toggleSlotCompleted: (effectiveSlotId) => {
+    const uid = get().activeUserId;
     const current = { ...get().completedSlotIds };
     current[effectiveSlotId] = !current[effectiveSlotId];
     set({ completedSlotIds: current });
+    if (uid) {
+      storage.setItem(`timewise_${uid}_completed`, JSON.stringify(current));
+    }
   },
 
   restoreBackupData: (subjects, recurringSlots, exceptions) => {
@@ -211,33 +215,48 @@ export const useTimetableStore = create<TimetableStoreState>((set, get) => ({
   loadUserTimetable: async (uid: string) => {
     set({ activeUserId: uid, subjects: [], recurringSlots: [], exceptions: [], completedSlotIds: {} });
     try {
-      // Load local storage immediately (0ms) so UI renders without waiting on Firestore
-      const [storedSubjects, storedSlots, storedExceptions] = await Promise.all([
+      const [storedSubjects, storedSlots, storedExceptions, storedCompleted] = await Promise.all([
         storage.getItem(`timewise_${uid}_subjects`),
         storage.getItem(`timewise_${uid}_slots`),
         storage.getItem(`timewise_${uid}_exceptions`),
+        storage.getItem(`timewise_${uid}_completed`),
       ]);
 
+      const localSubjects: Subject[] = storedSubjects ? JSON.parse(storedSubjects) : [];
+      const localSlots: RecurringSlot[] = storedSlots ? JSON.parse(storedSlots) : [];
+      const localExceptions: ScheduleException[] = storedExceptions ? JSON.parse(storedExceptions) : [];
+      const localCompleted: Record<string, boolean> = storedCompleted ? JSON.parse(storedCompleted) : {};
+
       set({
-        subjects: storedSubjects ? JSON.parse(storedSubjects) : [],
-        recurringSlots: storedSlots ? JSON.parse(storedSlots) : [],
-        exceptions: storedExceptions ? JSON.parse(storedExceptions) : [],
+        subjects: localSubjects,
+        recurringSlots: localSlots,
+        exceptions: localExceptions,
+        completedSlotIds: localCompleted,
       });
 
-      // Hydrate from Firestore in background if available
+      // Merge remote Firestore data with local data by ID so neither side ever overwrites/loses items
       fetchUserTimetableFromFirestore(uid).then((remote) => {
         if (!remote) return;
-        const hasRemoteData =
-          remote.subjects.length > 0 ||
-          remote.recurringSlots.length > 0 ||
-          remote.exceptions.length > 0;
-        if (hasRemoteData) {
-          set({
-            subjects: remote.subjects,
-            recurringSlots: remote.recurringSlots,
-            exceptions: remote.exceptions,
-          });
-        }
+        const mergeById = <T extends { id: string }>(localArr: T[], remoteArr: T[]): T[] => {
+          const map = new Map<string, T>();
+          for (const item of localArr) map.set(item.id, item);
+          for (const item of remoteArr) map.set(item.id, item);
+          return Array.from(map.values());
+        };
+
+        const mergedSubjects = mergeById(localSubjects, remote.subjects);
+        const mergedSlots = mergeById(localSlots, remote.recurringSlots);
+        const mergedExceptions = mergeById(localExceptions, remote.exceptions);
+
+        set({
+          subjects: mergedSubjects,
+          recurringSlots: mergedSlots,
+          exceptions: mergedExceptions,
+        });
+
+        storage.setItem(`timewise_${uid}_subjects`, JSON.stringify(mergedSubjects));
+        storage.setItem(`timewise_${uid}_slots`, JSON.stringify(mergedSlots));
+        storage.setItem(`timewise_${uid}_exceptions`, JSON.stringify(mergedExceptions));
       });
     } catch (e) {
       console.warn('Error loading user timetable:', e);

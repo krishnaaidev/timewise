@@ -75,6 +75,7 @@ export default function RootLayout() {
     if (!isInitialized) return;
 
     if (isAuthenticated && user?.id) {
+      loadSavedTheme(user.id);
       loadUserTimetable(user.id);
       loadUserGamification(user.id, user.fullName);
       loadUserFocus(user.id);

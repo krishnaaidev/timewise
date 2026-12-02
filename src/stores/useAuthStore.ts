@@ -70,13 +70,20 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       onAuthStateChanged(auth, (fbUser) => {
         if (fbUser) {
           const baseProfile = buildProfileFromFirebaseUser(fbUser);
-          // Unblock UI immediately without waiting on Firestore network latency
-          set({ user: baseProfile, isAuthenticated: true, isInitialized: true });
+          // Hydrate cached local profile first, then sync Firestore in background
+          storage.getItem(`timewise_${fbUser.uid}_profile`).then((cached) => {
+            if (cached) {
+              set({ user: JSON.parse(cached), isAuthenticated: true, isInitialized: true });
+            } else {
+              set({ user: baseProfile, isAuthenticated: true, isInitialized: true });
+              storage.setItem(`timewise_${fbUser.uid}_profile`, JSON.stringify(baseProfile));
+            }
+          });
 
-          // Hydrate/sync profile in background
           fetchUserProfileFromFirestore(fbUser.uid).then((remote) => {
             if (remote) {
               set({ user: remote });
+              storage.setItem(`timewise_${fbUser.uid}_profile`, JSON.stringify(remote));
             } else {
               saveUserProfileToFirestore(baseProfile);
             }

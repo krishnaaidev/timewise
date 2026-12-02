@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Polygon, RadialGradient,
 import { create } from 'zustand';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { SpiderMan3DCanvas } from './SpiderMan3DCanvas';
+import { Character3DCanvas } from './Character3DCanvas';
 
 interface SpiderState {
   isPaused: boolean;
@@ -357,8 +358,20 @@ export const LiveThemeBackdrop: React.FC = () => {
         </>
       )}
 
-      {/* 4. MARVEL HEROES UNIVERSE */}
-      {liveMotion === 'marvel' && (
+      {/* 3D CANVAS FOR ALL OTHER 9 CHARACTER THEMES ON WEB */}
+      {Platform.OS === 'web' &&
+        (liveMotion === 'marvel' ||
+          liveMotion === 'doraemon' ||
+          liveMotion === 'sinchan' ||
+          liveMotion === 'oggy' ||
+          liveMotion === 'cinderella' ||
+          liveMotion === 'barbie' ||
+          liveMotion === 'batman' ||
+          liveMotion === 'harry_potter' ||
+          liveMotion === 'wednesday') && <Character3DCanvas preset={liveMotion} />}
+
+      {/* 4. MARVEL HEROES UNIVERSE (Native Fallback) */}
+      {Platform.OS !== 'web' && liveMotion === 'marvel' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.22, transform: [{ rotate: slowRotate }] }]}>
             <Svg width="240" height="240" viewBox="0 0 120 120">
@@ -382,7 +395,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 5. DORAEMON POCKET WORLD */}
-      {liveMotion === 'doraemon' && (
+      {Platform.OS !== 'web' && liveMotion === 'doraemon' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.26, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="210" height="210" viewBox="0 0 120 120">
@@ -407,7 +420,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 6. SHINCHAN MISCHIEF */}
-      {liveMotion === 'sinchan' && (
+      {Platform.OS !== 'web' && liveMotion === 'sinchan' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.24, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="200" height="200" viewBox="0 0 120 120">
@@ -427,7 +440,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 7. OGGY & COCKROACHES */}
-      {liveMotion === 'oggy' && (
+      {Platform.OS !== 'web' && liveMotion === 'oggy' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.24, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="210" height="210" viewBox="0 0 120 120">
@@ -446,7 +459,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 8. CINDERELLA ROYAL */}
-      {liveMotion === 'cinderella' && (
+      {Platform.OS !== 'web' && liveMotion === 'cinderella' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.25, transform: [{ rotate: slowRotate }] }]}>
             <Svg width="220" height="220" viewBox="0 0 120 120">
@@ -472,7 +485,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 9. BARBIE DREAMHOUSE */}
-      {liveMotion === 'barbie' && (
+      {Platform.OS !== 'web' && liveMotion === 'barbie' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.25, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="210" height="210" viewBox="0 0 120 120">
@@ -490,7 +503,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 10. BATMAN GOTHAM */}
-      {liveMotion === 'batman' && (
+      {Platform.OS !== 'web' && liveMotion === 'batman' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.34, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="240" height="200" viewBox="0 0 140 110">
@@ -513,7 +526,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 11. HARRY POTTER WIZARDING */}
-      {liveMotion === 'harry_potter' && (
+      {Platform.OS !== 'web' && liveMotion === 'harry_potter' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.34, transform: [{ translateX: orb1X }, { translateY: orb1Y }] }]}>
             <Svg width="240" height="190" viewBox="0 0 160 110">
@@ -540,7 +553,7 @@ export const LiveThemeBackdrop: React.FC = () => {
       )}
 
       {/* 12. WEDNESDAY NEVERMORE */}
-      {liveMotion === 'wednesday' && (
+      {Platform.OS !== 'web' && liveMotion === 'wednesday' && (
         <>
           <Animated.View style={[styles.motifTopRight, { opacity: 0.26, transform: [{ rotate: slowRotate }] }]}>
             <Svg width="220" height="220" viewBox="0 0 120 120">
