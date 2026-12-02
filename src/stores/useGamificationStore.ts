@@ -11,6 +11,11 @@ import { storage } from '../services/storage';
 import { getTodayDateString } from '../utils/time';
 import { upsertUserSubdoc } from '../services/firestoreSync';
 
+export interface DailyUsageEntry {
+  minutes: number;
+  actions: number;
+}
+
 interface GamificationStoreState {
   activeUserId: string | null;
   profile: GamificationProfile;
@@ -19,6 +24,7 @@ interface GamificationStoreState {
   shopItems: ShopItem[];
   studyBuddies: StudyBuddy[];
   focusLogs: FocusSessionLog[];
+  dailyActivity: Record<string, DailyUsageEntry>;
 
   addXp: (amount: number, reason?: string) => void;
   recordFocusSession: (subjectId: string, durationMinutes: number, mode: FocusSessionLog['mode']) => void;
@@ -80,8 +86,9 @@ export const useGamificationStore = create<GamificationStoreState>((set, get) =>
   shopItems: DEFAULT_SHOP,
   studyBuddies: [],
   focusLogs: [],
+  dailyActivity: {},
 
-  addXp: (amount: number) => {
+  addXp: (amount: number, reason?: string) => {
     const uid = get().activeUserId;
     const current = get().profile;
     const newXp = current.xp + amount;
@@ -92,10 +99,21 @@ export const useGamificationStore = create<GamificationStoreState>((set, get) =>
       level: newLevel,
       coins: current.coins + Math.floor(amount / 5),
     };
-    set({ profile: updated });
+    const today = getTodayDateString();
+    const prevDay = get().dailyActivity[today] || { minutes: 0, actions: 0 };
+    const nextActivity: Record<string, DailyUsageEntry> = {
+      ...get().dailyActivity,
+      [today]: {
+        minutes: prevDay.minutes + (reason === 'Slot Completed' ? 15 : 0),
+        actions: prevDay.actions + 1,
+      },
+    };
+    set({ profile: updated, dailyActivity: nextActivity });
     if (uid) {
       storage.setItem(`timewise_${uid}_gamification`, JSON.stringify(updated));
+      storage.setItem(`timewise_${uid}_activity`, JSON.stringify(nextActivity));
     }
+    get().recordDailyActivity();
   },
 
   recordFocusSession: (subjectId, durationMinutes, mode) => {
@@ -111,14 +129,25 @@ export const useGamificationStore = create<GamificationStoreState>((set, get) =>
       completedAt: new Date().toISOString(),
     };
     const current = get().profile;
+    const today = getTodayDateString();
+    const prevDay = get().dailyActivity[today] || { minutes: 0, actions: 0 };
+    const nextActivity: Record<string, DailyUsageEntry> = {
+      ...get().dailyActivity,
+      [today]: {
+        minutes: prevDay.minutes + durationMinutes,
+        actions: prevDay.actions + 1,
+      },
+    };
     set({
       focusLogs: [log, ...get().focusLogs],
+      dailyActivity: nextActivity,
       profile: {
         ...current,
         totalFocusMinutes: current.totalFocusMinutes + durationMinutes,
       },
     });
     if (uid) {
+      storage.setItem(`timewise_${uid}_activity`, JSON.stringify(nextActivity));
       upsertUserSubdoc(uid, 'focus_sessions', log.id, log);
     }
     get().recordDailyActivity();
@@ -203,11 +232,21 @@ export const useGamificationStore = create<GamificationStoreState>((set, get) =>
   },
 
   loadUserGamification: async (uid: string, userName = 'You') => {
-    set({ activeUserId: uid, profile: { ...BLANK_PROFILE, selectedAvatar: userName[0]?.toUpperCase() || 'U' } });
+    set({
+      activeUserId: uid,
+      profile: { ...BLANK_PROFILE, selectedAvatar: userName[0]?.toUpperCase() || 'U' },
+      dailyActivity: {},
+    });
     try {
-      const data = await storage.getItem(`timewise_${uid}_gamification`);
+      const [data, activityRaw] = await Promise.all([
+        storage.getItem(`timewise_${uid}_gamification`),
+        storage.getItem(`timewise_${uid}_activity`),
+      ]);
       if (data) {
         set({ profile: { ...BLANK_PROFILE, ...JSON.parse(data) } });
+      }
+      if (activityRaw) {
+        set({ dailyActivity: JSON.parse(activityRaw) });
       }
     } catch (e) {
       console.warn('Failed loading user gamification:', e);
@@ -220,6 +259,7 @@ export const useGamificationStore = create<GamificationStoreState>((set, get) =>
       profile: BLANK_PROFILE,
       challenges: DEFAULT_CHALLENGES,
       focusLogs: [],
+      dailyActivity: {},
     });
   },
 }));
