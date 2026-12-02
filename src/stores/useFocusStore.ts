@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { ExamCountdown } from '../types/timetable';
 import { storage } from '../services/storage';
 import { deleteUserSubdoc, upsertUserSubdoc } from '../services/firestoreSync';
+import { AmbientSoundType } from '../services/soundService';
 
 interface FocusStoreState {
   activeUserId: string | null;
@@ -11,7 +12,7 @@ interface FocusStoreState {
   selectedSubjectId: string;
   pomodoroCycle: number;
   isBreakMode: boolean;
-  activeSoundscape: 'none' | 'rain' | 'white_noise' | 'lofi' | 'library';
+  activeSoundscape: AmbientSoundType;
   exams: ExamCountdown[];
 
   startTimer: (durationSeconds?: number, subjectId?: string) => void;

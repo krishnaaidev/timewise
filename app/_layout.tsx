@@ -5,6 +5,7 @@ import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useThemeStore } from '../src/stores/useThemeStore';
+import { THEMES } from '../src/constants/Colors';
 import { useAuthStore } from '../src/stores/useAuthStore';
 import { useTimetableStore } from '../src/stores/useTimetableStore';
 import { useGamificationStore } from '../src/stores/useGamificationStore';
@@ -39,12 +40,17 @@ export default function RootLayout() {
     initializeAuth();
   }, []);
 
+  const inAuthGroup = (segments[0] as string) === 'auth';
+  const showLiveTheme = isAuthenticated && !inAuthGroup;
+  const effectiveTheme = showLiveTheme ? currentTheme : THEMES.paper;
+  const effectiveFontStyle = showLiveTheme ? fontStyle : 'system';
+
   // Sync theme background, text color, and font family on Web globally
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.documentElement.style.backgroundColor = currentTheme.colors.background;
-    document.body.style.backgroundColor = currentTheme.colors.background;
-    document.body.style.color = currentTheme.colors.text;
+    document.documentElement.style.backgroundColor = effectiveTheme.colors.background;
+    document.body.style.backgroundColor = effectiveTheme.colors.background;
+    document.body.style.color = effectiveTheme.colors.text;
 
     const fontMap: Record<string, string> = {
       system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -53,7 +59,7 @@ export default function RootLayout() {
       serif: 'Georgia, "Times New Roman", serif',
       dyslexic: '"OpenDyslexic", "Comic Sans MS", Verdana, sans-serif',
     };
-    const resolvedFont = currentTheme.fontFamily || fontMap[fontStyle] || fontMap.system;
+    const resolvedFont = effectiveTheme.fontFamily || fontMap[effectiveFontStyle] || fontMap.system;
 
     let styleEl = document.getElementById('timewise-theme-font') as HTMLStyleElement | null;
     if (!styleEl) {
@@ -63,13 +69,13 @@ export default function RootLayout() {
     }
     styleEl.textContent = `
       html, body, #root, #root > div {
-        background-color: ${currentTheme.colors.background};
+        background-color: ${effectiveTheme.colors.background};
       }
       body, div, span, p, input, textarea, button {
         font-family: ${resolvedFont};
       }
     `;
-  }, [currentTheme, fontStyle]);
+  }, [effectiveTheme, effectiveFontStyle]);
 
   useEffect(() => {
     if (!isInitialized) return;
@@ -102,35 +108,35 @@ export default function RootLayout() {
       <View
         style={{
           flex: 1,
-          backgroundColor: currentTheme.colors.background,
+          backgroundColor: effectiveTheme.colors.background,
           justifyContent: 'center',
           alignItems: 'center',
         }}
       >
-        <ActivityIndicator size="large" color={currentTheme.colors.primary} />
+        <ActivityIndicator size="large" color={effectiveTheme.colors.primary} />
       </View>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: currentTheme.colors.background }}>
-        <LiveThemeBackdrop />
+      <View style={{ flex: 1, backgroundColor: effectiveTheme.colors.background }}>
+        {showLiveTheme && <LiveThemeBackdrop />}
         <StatusBar
-          style={currentTheme.mode === 'dark' ? 'light' : 'dark'}
-          backgroundColor={currentTheme.colors.background}
+          style={effectiveTheme.mode === 'dark' ? 'light' : 'dark'}
+          backgroundColor={effectiveTheme.colors.background}
         />
         <ThemeProvider
           value={{
             ...DefaultTheme,
-            dark: currentTheme.mode === 'dark',
+            dark: effectiveTheme.mode === 'dark',
             colors: {
               ...DefaultTheme.colors,
               background: 'transparent',
-              card: currentTheme.colors.surface,
-              text: currentTheme.colors.text,
-              border: currentTheme.colors.border,
-              primary: currentTheme.colors.primary,
+              card: effectiveTheme.colors.surface,
+              text: effectiveTheme.colors.text,
+              border: effectiveTheme.colors.border,
+              primary: effectiveTheme.colors.primary,
             },
           }}
         >
@@ -144,7 +150,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           </Stack>
         </ThemeProvider>
-        <InteractiveSpiderOverlay />
+        {showLiveTheme && <InteractiveSpiderOverlay />}
       </View>
     </SafeAreaProvider>
   );

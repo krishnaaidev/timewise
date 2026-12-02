@@ -99,10 +99,10 @@ export default function InsightsScreen() {
           )}
         </View>
 
-        {/* Screen Time vs Study Time (#39) */}
+        {/* Screen Time vs Study Time */}
         <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border }]}>
           <Text style={[styles.cardTitle, { color: currentTheme.colors.text }]}>
-            Digital Wellbeing: Study vs Screen Time (#39)
+            Digital Wellbeing: Study vs Screen Time
           </Text>
           <View style={styles.wellbeingRow}>
             <Text style={[styles.wbText, { color: currentTheme.colors.success }]}>
@@ -117,8 +117,8 @@ export default function InsightsScreen() {
           </View>
         </View>
 
-        {/* Daily Challenges (#90) */}
-        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Daily Challenges (#90)</Text>
+        {/* Daily Challenges */}
+        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Daily Challenges</Text>
         {challenges.map((ch) => (
           <View
             key={ch.id}
@@ -145,8 +145,8 @@ export default function InsightsScreen() {
           </View>
         ))}
 
-        {/* Study Buddies (#115) */}
-        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Study Buddies Live (#115)</Text>
+        {/* Study Buddies */}
+        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Study Buddies Live</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.buddiesRow}>
           {studyBuddies.map((b) => (
             <View
@@ -162,8 +162,8 @@ export default function InsightsScreen() {
           ))}
         </ScrollView>
 
-        {/* Friends Leaderboard (#91) */}
-        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Weekly Leaderboard (#91)</Text>
+        {/* Friends Leaderboard */}
+        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Weekly Leaderboard</Text>
         <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border }]}>
           {leaderboard.map((entry, idx) => (
             <View
@@ -181,8 +181,8 @@ export default function InsightsScreen() {
           ))}
         </View>
 
-        {/* Coins & Shop (#122) */}
-        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Coins & Reward Shop (#122)</Text>
+        {/* Coins & Shop */}
+        <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>Coins & Reward Shop</Text>
         <View style={styles.shopGrid}>
           {shopItems.map((item) => (
             <View

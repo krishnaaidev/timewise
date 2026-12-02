@@ -28,6 +28,7 @@ export default function FocusScreen() {
   const exams = useFocusStore((s) => s.exams);
 
   const [ambientDeskMode, setAmbientDeskMode] = useState(false);
+  const [volume, setVolume] = useState<number>(soundService.getAmbientVolume());
 
   const durationMinutes = Math.round(totalDurationSeconds / 60);
   const activeSubject = subjects.find((s) => s.id === selectedSubjectId);
@@ -39,17 +40,29 @@ export default function FocusScreen() {
     { label: 'Power Hour', mins: 60 },
   ];
 
-  const soundscapes: { id: AmbientSoundType; label: string; icon: string }[] = [
-    { id: 'none', label: 'Silent', icon: 'volume-mute-outline' },
-    { id: 'rain', label: 'Rain', icon: 'rainy-outline' },
-    { id: 'lofi', label: 'Lo-Fi', icon: 'musical-notes-outline' },
-    { id: 'library', label: 'Library', icon: 'book-outline' },
-    { id: 'white_noise', label: 'White Noise', icon: 'radio-outline' },
+  const soundscapes: { id: AmbientSoundType; label: string; tag: string; icon: string }[] = [
+    { id: 'none', label: 'Silent', tag: 'Off', icon: 'volume-mute-outline' },
+    { id: 'lofi_rain', label: 'Lo-Fi Rain', tag: 'Chill + Rain', icon: 'rainy-outline' },
+    { id: 'bollywood_lofi', label: 'Bollywood Lo-Fi', tag: 'Hindi', icon: 'musical-notes-outline' },
+    { id: 'hollywood_chill', label: 'Hollywood Chill', tag: 'English', icon: 'headset-outline' },
+    { id: 'tollywood_lofi', label: 'Tollywood', tag: 'Telugu', icon: 'sparkles-outline' },
+    { id: 'kollywood_chill', label: 'Kollywood', tag: 'Tamil', icon: 'disc-outline' },
+    { id: 'punjabi_chill', label: 'Punjabi Chill', tag: 'Punjabi', icon: 'pulse-outline' },
+    { id: 'anime_lofi', label: 'Anime Lo-Fi', tag: 'Japanese', icon: 'planet-outline' },
+    { id: 'classical_piano', label: 'Classical Piano', tag: 'Instrumental', icon: 'musical-note-outline' },
+    { id: 'library', label: 'Library', tag: 'Ambient', icon: 'book-outline' },
+    { id: 'white_noise', label: 'White Noise', tag: 'Focus', icon: 'radio-outline' },
   ];
 
   const handleSelectSound = (id: AmbientSoundType) => {
     setSoundscape(id);
     soundService.startAmbient(id);
+  };
+
+  const handleVolumeChange = (delta: number) => {
+    const next = Math.max(0.1, Math.min(1, Math.round((volume + delta) * 10) / 10));
+    setVolume(next);
+    soundService.setAmbientVolume(next);
   };
 
   return (
@@ -172,11 +185,32 @@ export default function FocusScreen() {
           />
         </View>
 
-        {/* Focus Music & Ambient Soundscapes (#103, #124) */}
-        <Text style={[styles.sectionLabel, { color: currentTheme.colors.textSecondary, marginTop: 18 }]}>
-          BACKGROUND FOCUS SOUNDSCAPES (#103, #124)
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectRow}>
+        {/* Focus Music & Ambient Soundscapes */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
+          <Text style={[styles.sectionLabel, { color: currentTheme.colors.textSecondary, marginBottom: 0 }]}>
+            FOCUS MUSIC & SOUNDSCAPES
+          </Text>
+          {activeSoundscape !== 'none' && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <TouchableOpacity
+                onPress={() => handleVolumeChange(-0.1)}
+                style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: currentTheme.colors.border }}
+              >
+                <Text style={{ color: currentTheme.colors.text, fontWeight: '700', fontSize: 12 }}>-</Text>
+              </TouchableOpacity>
+              <Text style={{ color: currentTheme.colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                Vol {Math.round(volume * 100)}%
+              </Text>
+              <TouchableOpacity
+                onPress={() => handleVolumeChange(0.1)}
+                style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: currentTheme.colors.border }}
+              >
+                <Text style={{ color: currentTheme.colors.text, fontWeight: '700', fontSize: 12 }}>+</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.subjectRow, { marginTop: 8 }]}>
           {soundscapes.map((sc) => {
             const active = activeSoundscape === sc.id;
             return (
@@ -196,19 +230,24 @@ export default function FocusScreen() {
                   size={15}
                   color={active ? '#FFFFFF' : currentTheme.colors.textSecondary}
                 />
-                <Text style={[styles.soundText, { color: active ? '#FFFFFF' : currentTheme.colors.text }]}>
-                  {sc.label}
-                </Text>
+                <View>
+                  <Text style={[styles.soundText, { color: active ? '#FFFFFF' : currentTheme.colors.text }]}>
+                    {sc.label}
+                  </Text>
+                  <Text style={{ fontSize: 10, color: active ? 'rgba(255,255,255,0.82)' : currentTheme.colors.textMuted }}>
+                    {sc.tag}
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
 
-        {/* Viva & Exam Countdown Hourglass Cards (#17, #21) */}
+        {/* Viva & Exam Countdown Hourglass Cards */}
         {!ambientDeskMode && (
           <>
             <Text style={[styles.sectionLabel, { color: currentTheme.colors.textSecondary, marginTop: 8 }]}>
-              VIVA & EXAM COUNTDOWNS (#17, #21)
+              VIVA & EXAM COUNTDOWNS
             </Text>
             {exams.map((ex) => {
               const daysLeft = Math.max(

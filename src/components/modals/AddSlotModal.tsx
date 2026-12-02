@@ -11,20 +11,23 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
-import { SlotType } from '../../types/timetable';
+import { RecurringSlot, SlotType } from '../../types/timetable';
 import { getDayName } from '../../utils/time';
 import { AddSubjectModal } from './AddSubjectModal';
 
 interface AddSlotModalProps {
   visible: boolean;
   onClose: () => void;
+  editingSlot?: RecurringSlot | null;
 }
 
-export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) => {
+export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, editingSlot }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const { colors } = currentTheme;
   const subjects = useTimetableStore((s) => s.subjects);
   const addRecurringSlot = useTimetableStore((s) => s.addRecurringSlot);
+  const updateRecurringSlot = useTimetableStore((s) => s.updateRecurringSlot);
+  const deleteRecurringSlot = useTimetableStore((s) => s.deleteRecurringSlot);
 
   const [dayOfWeek, setDayOfWeek] = useState<number>(1);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(subjects[0]?.id || '');
@@ -35,6 +38,28 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
   const [building, setBuilding] = useState<string>('');
   const [error, setError] = useState<string>('');
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    setError('');
+    if (editingSlot) {
+      setDayOfWeek(editingSlot.dayOfWeek);
+      setSelectedSubjectId(editingSlot.subjectId);
+      setStartTime(editingSlot.startTime);
+      setEndTime(editingSlot.endTime);
+      setSlotType(editingSlot.slotType);
+      setRoom(editingSlot.room || '');
+      setBuilding(editingSlot.building || '');
+    } else {
+      setDayOfWeek(1);
+      setSelectedSubjectId(subjects[0]?.id || '');
+      setStartTime('09:00');
+      setEndTime('10:00');
+      setSlotType('lecture');
+      setRoom('');
+      setBuilding('');
+    }
+  }, [visible, editingSlot]);
 
   useEffect(() => {
     if (!selectedSubjectId && subjects.length > 0) {
@@ -62,7 +87,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
       return;
     }
 
-    addRecurringSlot({
+    const payload = {
       dayOfWeek,
       subjectId: selectedSubjectId,
       startTime: startTime.trim(),
@@ -70,8 +95,21 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
       slotType,
       room: room.trim() || undefined,
       building: building.trim() || undefined,
-    });
+    };
 
+    if (editingSlot) {
+      updateRecurringSlot(editingSlot.id, payload);
+    } else {
+      addRecurringSlot(payload);
+    }
+
+    setError('');
+    onClose();
+  };
+
+  const handleDelete = () => {
+    if (!editingSlot) return;
+    deleteRecurringSlot(editingSlot.id);
     setError('');
     onClose();
   };
@@ -82,7 +120,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
         <View style={[styles.modalBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              Add Recurring Slot
+              {editingSlot ? 'Edit Recurring Slot' : 'Add Recurring Slot'}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
@@ -255,13 +293,22 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose }) 
             )}
           </ScrollView>
 
-          <View style={[styles.footer, { borderTopColor: colors.border }]}>
+          <View style={[styles.footer, { borderTopColor: colors.border, flexDirection: 'row', gap: 10 }]}>
+            {editingSlot && (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleDelete}
+                style={[styles.saveButton, { flex: 1, backgroundColor: `${colors.error}18`, borderWidth: 1, borderColor: colors.error }]}
+              >
+                <Text style={[styles.saveButtonText, { color: colors.error }]}>Delete</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleSave}
-              style={[styles.saveButton, { backgroundColor: colors.primary }]}
+              style={[styles.saveButton, { flex: 2, backgroundColor: colors.primary }]}
             >
-              <Text style={styles.saveButtonText}>Save Slot</Text>
+              <Text style={styles.saveButtonText}>{editingSlot ? 'Update Slot' : 'Save Slot'}</Text>
             </TouchableOpacity>
           </View>
         </View>

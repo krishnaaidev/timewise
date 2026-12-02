@@ -12,21 +12,38 @@ import { HourlyView } from '../../src/components/timetable/HourlyView';
 import { YearHeatmapView } from '../../src/components/timetable/YearHeatmapView';
 import { AddSlotModal } from '../../src/components/modals/AddSlotModal';
 import { ExceptionModal } from '../../src/components/modals/ExceptionModal';
-import { EffectiveSlot } from '../../src/types/timetable';
+import { EffectiveSlot, RecurringSlot } from '../../src/types/timetable';
 
 export default function TimetableScreen() {
   const router = useRouter();
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const viewMode = useTimetableStore((s) => s.viewMode);
+  const recurringSlots = useTimetableStore((s) => s.recurringSlots);
+  const deleteRecurringSlot = useTimetableStore((s) => s.deleteRecurringSlot);
   const startTimer = useFocusStore((s) => s.startTimer);
 
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [editingSlot, setEditingSlot] = useState<RecurringSlot | null>(null);
   const [exceptionModalVisible, setExceptionModalVisible] = useState(false);
   const [selectedSlotForException, setSelectedSlotForException] = useState<EffectiveSlot | null>(null);
 
   const handleOpenException = (slot: EffectiveSlot) => {
     setSelectedSlotForException(slot);
     setExceptionModalVisible(true);
+  };
+
+  const handleEditSlot = (slot: EffectiveSlot) => {
+    const targetId = slot.originalSlotId || slot.id;
+    const found = recurringSlots.find((r) => r.id === targetId);
+    if (found) {
+      setEditingSlot(found);
+      setAddModalVisible(true);
+    }
+  };
+
+  const handleDeleteSlot = (slot: EffectiveSlot) => {
+    const targetId = slot.originalSlotId || slot.id;
+    deleteRecurringSlot(targetId);
   };
 
   const handleStartFocus = (slot: EffectiveSlot) => {
@@ -41,9 +58,14 @@ export default function TimetableScreen() {
       <View style={styles.body}>
         {viewMode === 'day' && (
           <DayView
-            onOpenAddModal={() => setAddModalVisible(true)}
+            onOpenAddModal={() => {
+              setEditingSlot(null);
+              setAddModalVisible(true);
+            }}
             onOpenExceptionModal={handleOpenException}
             onStartFocus={handleStartFocus}
+            onEditSlot={handleEditSlot}
+            onDeleteSlot={handleDeleteSlot}
           />
         )}
         {viewMode === 'week' && <WeekView onSelectSlot={() => {}} />}
@@ -54,7 +76,11 @@ export default function TimetableScreen() {
 
       <AddSlotModal
         visible={addModalVisible}
-        onClose={() => setAddModalVisible(false)}
+        editingSlot={editingSlot}
+        onClose={() => {
+          setAddModalVisible(false);
+          setEditingSlot(null);
+        }}
       />
 
       <ExceptionModal

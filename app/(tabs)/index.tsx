@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { differenceInDays } from 'date-fns';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useAuthStore } from '../../src/stores/useAuthStore';
 import { useGamificationStore } from '../../src/stores/useGamificationStore';
@@ -16,7 +17,7 @@ import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
 import { useFocusStore } from '../../src/stores/useFocusStore';
 import { NowNextCard } from '../../src/components/timetable/NowNextCard';
-import { getTodayDateString } from '../../src/utils/time';
+import { formatDisplayTime, getTodayDateString } from '../../src/utils/time';
 import { EffectiveSlot } from '../../src/types/timetable';
 import { AddSlotModal } from '../../src/components/modals/AddSlotModal';
 import { AddSubjectModal } from '../../src/components/modals/AddSubjectModal';
@@ -30,6 +31,10 @@ export default function HomeScreen() {
   const subjects = useTimetableStore((s) => s.subjects);
   const recurringSlots = useTimetableStore((s) => s.recurringSlots);
   const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
+  const getSubjectById = useTimetableStore((s) => s.getSubjectById);
+  const toggleSlotCompleted = useTimetableStore((s) => s.toggleSlotCompleted);
+  const addXp = useGamificationStore((s) => s.addXp);
+  const exams = useFocusStore((s) => s.exams);
   const startTimer = useFocusStore((s) => s.startTimer);
   const t = useLanguageStore((s) => s.t);
 
@@ -187,6 +192,30 @@ export default function HomeScreen() {
         {/* Happening Now & Next */}
         {recurringSlots.length > 0 && <NowNextCard onStartFocus={handleStartFocus} />}
 
+        {/* 4-Card Today's Overview */}
+        <View style={styles.overviewGrid}>
+          <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="calendar-clear-outline" size={16} color={colors.primary} />
+            <Text style={[styles.overviewVal, { color: colors.text }]}>{totalSlots}</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Classes Today</Text>
+          </View>
+          <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="checkmark-done-outline" size={16} color={colors.success} />
+            <Text style={[styles.overviewVal, { color: colors.text }]}>{completedSlots}</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Completed</Text>
+          </View>
+          <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="hourglass-outline" size={16} color={colors.warning} />
+            <Text style={[styles.overviewVal, { color: colors.text }]}>{gamification.totalFocusMinutes}m</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Focus Time</Text>
+          </View>
+          <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="library-outline" size={16} color={colors.accent} />
+            <Text style={[styles.overviewVal, { color: colors.text }]}>{subjects.length}</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Subjects</Text>
+          </View>
+        </View>
+
         {/* Quick Actions */}
         <View style={styles.quickActionsRow}>
           <TouchableOpacity
@@ -215,7 +244,112 @@ export default function HomeScreen() {
             <Ionicons name="calendar-outline" size={18} color={colors.text} />
             <Text style={[styles.actionBtnText, { color: colors.text }]}>{t.timetable}</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => router.push('/(tabs)/focus')}
+            style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <Ionicons name="hourglass-outline" size={18} color={colors.primary} />
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>Focus</Text>
+          </TouchableOpacity>
         </View>
+
+        {/* Today's Schedule Preview */}
+        {schedule.slots.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Today's Timeline</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/timetable')}>
+                <Text style={[styles.sectionLink, { color: colors.primary }]}>Open Timetable →</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={{ gap: 8 }}>
+              {schedule.slots.slice(0, 5).map((slot) => {
+                const sub = getSubjectById(slot.subjectId);
+                const subColor = sub?.color || colors.primary;
+                return (
+                  <View
+                    key={slot.id}
+                    style={[
+                      styles.timelineItem,
+                      { backgroundColor: colors.surface, borderColor: colors.border, opacity: slot.isCompleted ? 0.6 : 1 },
+                    ]}
+                  >
+                    <View style={[styles.timelineBar, { backgroundColor: subColor }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.timelineTitle,
+                          { color: colors.text, textDecorationLine: slot.isCompleted ? 'line-through' : 'none' },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {sub?.name || 'Academic Slot'}
+                      </Text>
+                      <Text style={[styles.timelineMeta, { color: colors.textSecondary }]}>
+                        {formatDisplayTime(slot.startTime)} – {formatDisplayTime(slot.endTime)}
+                        {slot.room ? ` · ${slot.room}` : ''}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => {
+                        toggleSlotCompleted(slot.id);
+                        if (!slot.isCompleted) addXp(25, 'Slot Completed');
+                      }}
+                      style={[
+                        styles.timelineIconBtn,
+                        { borderColor: slot.isCompleted ? colors.success : colors.border, backgroundColor: slot.isCompleted ? colors.success : 'transparent' },
+                      ]}
+                    >
+                      <Ionicons name="checkmark" size={14} color={slot.isCompleted ? '#FFFFFF' : colors.textSecondary} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleStartFocus(slot)}
+                      style={[styles.timelineIconBtn, { borderColor: `${subColor}44`, backgroundColor: `${subColor}18` }]}
+                    >
+                      <Ionicons name="play" size={13} color={subColor} />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        {/* Upcoming Exams & Vivas */}
+        {exams.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Upcoming Exams & Vivas</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/focus')}>
+                <Text style={[styles.sectionLink, { color: colors.primary }]}>View All →</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {exams.slice(0, 4).map((ex) => {
+                const daysLeft = Math.max(0, differenceInDays(new Date(ex.date + 'T00:00:00'), new Date()));
+                const sub = getSubjectById(ex.subjectId);
+                return (
+                  <View
+                    key={ex.id}
+                    style={[styles.examMiniCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                  >
+                    <Text style={[styles.examDaysBadge, { color: sub?.color || colors.error }]}>
+                      {daysLeft}d left
+                    </Text>
+                    <Text style={[styles.examTitle, { color: colors.text }]} numberOfLines={1}>
+                      {ex.title}
+                    </Text>
+                    <Text style={[styles.examDate, { color: colors.textMuted }]}>
+                      {ex.date}
+                    </Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
         </View>
       </ScrollView>
 
@@ -263,4 +397,21 @@ const styles = StyleSheet.create({
   quickActionsRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, marginTop: 16, gap: 10 },
   actionBtn: { flex: 1, minWidth: 105, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 6, borderWidth: 1 },
   actionBtnText: { fontSize: 12, fontWeight: '600' },
+  overviewGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, marginTop: 16, gap: 10 },
+  overviewCard: { flex: 1, minWidth: 130, padding: 12, borderRadius: 8, borderWidth: 1, gap: 4 },
+  overviewVal: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'], marginTop: 2 },
+  overviewLbl: { fontSize: 11, fontWeight: '500' },
+  sectionBlock: { paddingHorizontal: 18, marginTop: 22 },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', letterSpacing: -0.2 },
+  sectionLink: { fontSize: 12, fontWeight: '600' },
+  timelineItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 8, borderWidth: 1 },
+  timelineBar: { width: 4, height: 32, borderRadius: 2 },
+  timelineTitle: { fontSize: 13, fontWeight: '600' },
+  timelineMeta: { fontSize: 11, marginTop: 2 },
+  timelineIconBtn: { width: 30, height: 30, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  examMiniCard: { width: 155, padding: 12, borderRadius: 8, borderWidth: 1, gap: 4 },
+  examDaysBadge: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  examTitle: { fontSize: 13, fontWeight: '600' },
+  examDate: { fontSize: 11 },
 });

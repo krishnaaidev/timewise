@@ -13,6 +13,8 @@ interface SlotCardProps {
   subject?: Subject;
   onDelayPress?: () => void;
   onFocusPress?: () => void;
+  onEditPress?: () => void;
+  onDeletePress?: () => void;
 }
 
 export const SlotCard: React.FC<SlotCardProps> = ({
@@ -20,6 +22,8 @@ export const SlotCard: React.FC<SlotCardProps> = ({
   subject,
   onDelayPress,
   onFocusPress,
+  onEditPress,
+  onDeletePress,
 }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const toggleSlotCompleted = useTimetableStore((s) => s.toggleSlotCompleted);
@@ -141,7 +145,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
           </View>
         )}
 
-        {/* Action Buttons Tray (#22 Action Buttons) */}
+        {/* Action Buttons Tray */}
         <View style={[styles.actionsTray, { borderTopColor: currentTheme.colors.border }]}>
           <TouchableOpacity
             activeOpacity={0.7}
@@ -153,6 +157,32 @@ export const SlotCard: React.FC<SlotCardProps> = ({
               Delay / Override
             </Text>
           </TouchableOpacity>
+
+          {onEditPress && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onEditPress}
+              style={[styles.trayAction, { backgroundColor: currentTheme.colors.surfaceLight }]}
+            >
+              <Ionicons name="create-outline" size={13} color={currentTheme.colors.text} />
+              <Text style={[styles.trayActionText, { color: currentTheme.colors.text }]}>
+                Edit
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {onDeletePress && (
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onDeletePress}
+              style={[styles.trayAction, { backgroundColor: `${currentTheme.colors.error}18` }]}
+            >
+              <Ionicons name="trash-outline" size={13} color={currentTheme.colors.error} />
+              <Text style={[styles.trayActionText, { color: currentTheme.colors.error }]}>
+                Delete
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             activeOpacity={0.7}

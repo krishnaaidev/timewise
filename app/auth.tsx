@@ -10,12 +10,12 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { useThemeStore } from '../src/stores/useThemeStore';
+import { THEMES } from '../src/constants/Colors';
 import { useAuthStore } from '../src/stores/useAuthStore';
 import { useResponsive } from '../src/utils/responsive';
 
 export default function AuthScreen() {
-  const currentTheme = useThemeStore((s) => s.currentTheme);
+  const currentTheme = THEMES.paper;
   const { colors } = currentTheme;
   const { isDesktop, isTablet } = useResponsive();
 
@@ -50,7 +50,7 @@ export default function AuthScreen() {
   const wide = isDesktop || isTablet;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={[
           styles.scroll,

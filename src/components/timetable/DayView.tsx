@@ -17,12 +17,16 @@ interface DayViewProps {
   onOpenAddModal: () => void;
   onOpenExceptionModal: (slot: EffectiveSlot) => void;
   onStartFocus: (slot: EffectiveSlot) => void;
+  onEditSlot?: (slot: EffectiveSlot) => void;
+  onDeleteSlot?: (slot: EffectiveSlot) => void;
 }
 
 export const DayView: React.FC<DayViewProps> = ({
   onOpenAddModal,
   onOpenExceptionModal,
   onStartFocus,
+  onEditSlot,
+  onDeleteSlot,
 }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const selectedDate = useTimetableStore((s) => s.selectedDate);
@@ -130,6 +134,8 @@ export const DayView: React.FC<DayViewProps> = ({
                 subject={subject}
                 onDelayPress={() => onOpenExceptionModal(slot)}
                 onFocusPress={() => onStartFocus(slot)}
+                onEditPress={onEditSlot ? () => onEditSlot(slot) : undefined}
+                onDeletePress={onDeleteSlot ? () => onDeleteSlot(slot) : undefined}
               />
             );
           })

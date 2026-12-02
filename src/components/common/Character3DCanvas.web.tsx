@@ -420,123 +420,429 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         ctx.restore();
       }
 
-      // 6. CINDERELLA / HARRY POTTER / WEDNESDAY / BATMAN (Distinct 3D Castles, Towers & Characters)
-      else {
-        const isCastle = active === 'cinderella' || active === 'harry_potter' || active === 'wednesday';
-        const scroll = (time * 42) % 340;
-        const themePal =
-          active === 'cinderella'
-            ? ['#1E293B', '#0F172A', '#090F1D', '#38BDF8', '#BAE6FD']
-            : active === 'harry_potter'
-            ? ['#2B1418', '#140B0D', '#0D0607', '#452026', '#FBBF24']
-            : active === 'wednesday'
-            ? ['#18181F', '#09090B', '#050507', '#2B2B38', '#8B5CF6']
-            : ['#181C28', '#08090D', '#050609', '#2A3142', '#F59E0B'];
+      // 6. CINDERELLA: Royal 3D Castle, Rolling Pumpkin Carriage & Twirling Ballgown
+      else if (active === 'cinderella') {
+        const scroll = (time * 36) % 360;
 
-        for (let i = -1; i < Math.ceil(W / 160) + 2; i++) {
-          const bx = i * 165 - scroll;
-          const bh = H * (0.4 + (Math.abs(i) % 3) * 0.14);
+        // Twinkling fairy stars
+        for (let s = 0; s < 26; s++) {
+          const sx = ((s * 97) % W);
+          const sy = ((s * 53) % (H * 0.55));
+          ctx.globalAlpha = 0.25 + Math.abs(Math.sin(time * 2.2 + s)) * 0.7;
+          ctx.fillStyle = s % 3 === 0 ? '#BAE6FD' : '#FDE68A';
+          ctx.beginPath();
+          ctx.arc(sx, sy, s % 2 === 0 ? 1.8 : 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3D Royal Castle Towers
+        for (let i = -1; i < Math.ceil(W / 170) + 2; i++) {
+          const bx = i * 180 - scroll;
+          const bh = H * (0.42 + (Math.abs(i) % 3) * 0.14);
           const by = H - bh;
-          draw3DBox(bx, by, 108, bh, 24, themePal[0], themePal[1], themePal[2]);
-          if (isCastle) {
-            ctx.fillStyle = themePal[3];
-            ctx.beginPath();
-            ctx.moveTo(bx - 6, by);
-            ctx.lineTo(bx + 54, by - 56);
-            ctx.lineTo(bx + 114, by);
-            ctx.closePath();
-            ctx.fill();
+          draw3DBox(bx, by, 110, bh, 26, '#1E3A5F', '#0F172A', '#091124');
+          // Turret spire
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.moveTo(bx - 6, by);
+          ctx.lineTo(bx + 55, by - 64);
+          ctx.lineTo(bx + 116, by);
+          ctx.closePath();
+          ctx.fill();
+          // Glowing royal arch windows
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (by + 30 + r * 38 > H) continue;
+              ctx.globalAlpha = Math.sin(time * 1.5 + i + r + c) > -0.1 ? 0.8 : 0.18;
+              ctx.fillStyle = '#BAE6FD';
+              ctx.fillRect(bx + 18 + c * 28, by + 26 + r * 38, 12, 20);
+            }
           }
+          ctx.globalAlpha = 1;
+        }
+
+        // Cobblestone road
+        ctx.fillStyle = '#0B1324';
+        ctx.fillRect(0, H - 36, W, 36);
+
+        // Rolling Golden-Cyan Pumpkin Carriage
+        const carriageX = ((time * 58) % (W + 240)) - 120;
+        const carriageY = H - 72 + Math.sin(time * 6) * 2;
+        ctx.save();
+        ctx.translate(carriageX, carriageY);
+        // Pumpkin body
+        const pGrad = ctx.createRadialGradient(-6, -12, 4, 0, -8, 30);
+        pGrad.addColorStop(0, '#E0F2FE');
+        pGrad.addColorStop(0.55, '#38BDF8');
+        pGrad.addColorStop(1, '#0284C7');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 30, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Gold ribs & crown
+        ctx.strokeStyle = '#FDE68A';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 14, 24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Rotating spoked wheels
+        [-18, 18].forEach((wx) => {
+          ctx.save();
+          ctx.translate(wx, 18);
+          ctx.rotate(time * 3.5);
+          ctx.strokeStyle = '#FDE68A';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.moveTo(-12, 0);
+          ctx.lineTo(12, 0);
+          ctx.moveTo(0, -12);
+          ctx.lineTo(0, 12);
+          ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+
+        // Twirling Cinderella
+        const cx = cxBase + Math.sin(time * 0.9) * 140;
+        const cy = H * 0.62 + Math.sin(time * 2.4) * 16;
+        charPosRef.current = { x: cx, y: cy };
+        const skirtFlare = Math.sin(time * 4) * 5;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        // Fairy dust aura
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 8, 42 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
+        ctx.fill();
+        // Shimmering ballgown
+        const gownGrad = ctx.createLinearGradient(0, -12, 0, 38);
+        gownGrad.addColorStop(0, '#BAE6FD');
+        gownGrad.addColorStop(1, '#0EA5E9');
+        ctx.fillStyle = gownGrad;
+        ctx.beginPath();
+        ctx.moveTo(-9, -10);
+        ctx.lineTo(9, -10);
+        ctx.lineTo(32 + skirtFlare, 36);
+        ctx.lineTo(-32 - skirtFlare, 36);
+        ctx.closePath();
+        ctx.fill();
+        // Head & golden updo
+        ctx.fillStyle = '#FDE68A';
+        ctx.beginPath();
+        ctx.arc(0, -24, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.arc(0, -34, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 7. HARRY POTTER: Hogwarts 3D Towers, Floating Candles, Broomstick & Golden Snitch
+      else if (active === 'harry_potter') {
+        const scroll = (time * 38) % 360;
+
+        // 3D Hogwarts Stone Towers
+        for (let i = -1; i < Math.ceil(W / 165) + 2; i++) {
+          const bx = i * 170 - scroll;
+          const bh = H * (0.45 + (Math.abs(i) % 3) * 0.14);
+          const by = H - bh;
+          draw3DBox(bx, by, 108, bh, 26, '#3B1D24', '#1A0D10', '#0E0608');
+          // Pointed slate roof
+          ctx.fillStyle = '#4A252D';
+          ctx.beginPath();
+          ctx.moveTo(bx - 8, by);
+          ctx.lineTo(bx + 54, by - 68);
+          ctx.lineTo(bx + 116, by);
+          ctx.closePath();
+          ctx.fill();
           for (let r = 0; r < 6; r++) {
             for (let c = 0; c < 3; c++) {
               if (by + 28 + r * 36 > H) continue;
-              ctx.globalAlpha = Math.sin(time * 1.7 + i + r + c) > -0.2 ? 0.75 : 0.14;
-              ctx.fillStyle = themePal[4];
+              ctx.globalAlpha = Math.sin(time * 1.8 + i + r + c) > -0.2 ? 0.8 : 0.16;
+              ctx.fillStyle = '#FBBF24';
               ctx.fillRect(bx + 16 + c * 28, by + 24 + r * 36, 12, 18);
             }
           }
           ctx.globalAlpha = 1;
         }
 
-        const cx = cxBase + Math.sin(time * 1.1) * 150;
-        const cy = H * 0.55 + Math.cos(time * 2.0) * 28;
+        // Great Hall Floating Candles
+        for (let c = 0; c < 14; c++) {
+          const candleX = ((c * 113 + time * 14) % W);
+          const candleY = H * (0.22 + (c % 4) * 0.12) + Math.sin(time * 2.2 + c) * 14;
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(candleX - 3, candleY, 6, 18);
+          // Flickering flame
+          ctx.fillStyle = '#FBBF24';
+          ctx.beginPath();
+          ctx.arc(candleX, candleY - 4, 3.5 + Math.sin(time * 12 + c) * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Flying Harry on Nimbus 2000 + Golden Snitch
+        const cx = cxBase + Math.sin(time * 1.35) * 175;
+        const cy = H * 0.48 + Math.cos(time * 2.3) * 36;
+        const tilt = Math.cos(time * 1.35) * 0.18;
         charPosRef.current = { x: cx, y: cy };
 
         ctx.save();
         ctx.translate(cx, cy);
-        if (active === 'batman') {
-          ctx.fillStyle = '#090A0F';
-          ctx.strokeStyle = '#F59E0B';
-          ctx.lineWidth = 1.6;
+        ctx.rotate(tilt);
+        // Broomstick bristles & handle
+        ctx.fillStyle = '#D97706';
+        ctx.beginPath();
+        ctx.moveTo(-48, 12);
+        ctx.lineTo(-26, 4);
+        ctx.lineTo(-24, 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#92400E';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-28, 11);
+        ctx.lineTo(38, -6);
+        ctx.stroke();
+        // Flowing Gryffindor scarf
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(4, -10);
+        ctx.quadraticCurveTo(-18, -12 + Math.sin(time * 9) * 5, -34, -4 + Math.cos(time * 9) * 5);
+        ctx.stroke();
+        // Wizard robe & head
+        ctx.fillStyle = '#18181B';
+        ctx.beginPath();
+        ctx.moveTo(-10, 6);
+        ctx.lineTo(8, -12);
+        ctx.lineTo(15, 4);
+        ctx.lineTo(-2, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FDE68A';
+        ctx.beginPath();
+        ctx.arc(11, -19, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Fluttering Golden Snitch ahead of Harry
+        const snitchX = cx + 64 + Math.sin(time * 4.5) * 16;
+        const snitchY = cy - 18 + Math.cos(time * 6) * 12;
+        const wingY = Math.sin(time * 24) * 7;
+        ctx.save();
+        ctx.translate(snitchX, snitchY);
+        ctx.strokeStyle = '#FEF3C7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-14, -8 + wingY);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(14, -8 - wingY);
+        ctx.stroke();
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8. WEDNESDAY: Nevermore 3D Manor, Full Moon, Flying Ravens & Thing
+      else if (active === 'wednesday') {
+        const scroll = (time * 32) % 360;
+
+        // Glowing Full Moon
+        const moonX = W * 0.78;
+        const moonY = H * 0.22;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 95);
+        moonGlow.addColorStop(0, 'rgba(228, 228, 231, 0.95)');
+        moonGlow.addColorStop(0.45, 'rgba(139, 92, 246, 0.22)');
+        moonGlow.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#E4E4E7';
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3D Gothic Nevermore Manor Towers
+        for (let i = -1; i < Math.ceil(W / 170) + 2; i++) {
+          const bx = i * 175 - scroll;
+          const bh = H * (0.42 + (Math.abs(i) % 3) * 0.14);
+          const by = H - bh;
+          draw3DBox(bx, by, 108, bh, 24, '#1C1C26', '#09090B', '#050507');
+          ctx.fillStyle = '#2B2B38';
           ctx.beginPath();
-          ctx.moveTo(0, -34);
-          ctx.lineTo(8, -24);
-          ctx.lineTo(36, 22);
-          ctx.lineTo(14, 14);
-          ctx.lineTo(0, 32);
-          ctx.lineTo(-14, 14);
-          ctx.lineTo(-36, 22);
-          ctx.lineTo(-8, -24);
+          ctx.moveTo(bx - 6, by);
+          ctx.lineTo(bx + 54, by - 72);
+          ctx.lineTo(bx + 114, by);
           ctx.closePath();
           ctx.fill();
-          ctx.stroke();
-        } else if (active === 'harry_potter') {
-          ctx.strokeStyle = '#92400E';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(-42, 16);
-          ctx.lineTo(36, -6);
-          ctx.stroke();
-          ctx.fillStyle = '#7F1D1D';
-          ctx.beginPath();
-          ctx.moveTo(-12, 8);
-          ctx.lineTo(8, -12);
-          ctx.lineTo(14, 4);
-          ctx.lineTo(-4, 14);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#FDE68A';
-          ctx.beginPath();
-          ctx.arc(10, -20, 9, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#FBBF24';
-          ctx.beginPath();
-          ctx.arc(46, -18 + Math.sin(time * 8) * 6, 5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (active === 'cinderella') {
-          ctx.fillStyle = '#38BDF8';
-          ctx.beginPath();
-          ctx.moveTo(-8, -8);
-          ctx.lineTo(8, -8);
-          ctx.lineTo(28, 36);
-          ctx.lineTo(-28, 36);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#FDE68A';
-          ctx.beginPath();
-          ctx.arc(0, -24, 11, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Wednesday
-          ctx.fillStyle = '#09090B';
-          ctx.strokeStyle = '#8B5CF6';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(-10, -10);
-          ctx.lineTo(10, -10);
-          ctx.lineTo(20, 34);
-          ctx.lineTo(-20, 34);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#E4E4E7';
-          ctx.beginPath();
-          ctx.arc(0, -22, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#09090B';
-          ctx.fillRect(-14, -22, 4, 24);
-          ctx.fillRect(10, -22, 4, 24);
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (by + 30 + r * 38 > H) continue;
+              ctx.globalAlpha = Math.sin(time * 1.4 + i + r + c) > 0.1 ? 0.72 : 0.12;
+              ctx.fillStyle = '#8B5CF6';
+              ctx.fillRect(bx + 16 + c * 28, by + 26 + r * 38, 12, 20);
+            }
+          }
+          ctx.globalAlpha = 1;
         }
+
+        // Flying Ravens
+        for (let r = 0; r < 5; r++) {
+          const rx = ((W + 160) - ((time * (48 + r * 9) + r * 220) % (W + 220)));
+          const ry = H * (0.2 + r * 0.08) + Math.sin(time * 3 + r) * 10;
+          const flap = Math.sin(time * 10 + r * 2) * 7;
+          ctx.strokeStyle = '#18181B';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(rx - 14, ry + flap);
+          ctx.quadraticCurveTo(rx - 6, ry - 6, rx, ry);
+          ctx.quadraticCurveTo(rx + 6, ry - 6, rx + 14, ry + flap);
+          ctx.stroke();
+        }
+
+        // Wednesday Addams + Thing
+        const cx = cxBase + Math.sin(time * 0.95) * 145;
+        const cy = H * 0.65 + Math.abs(Math.sin(time * 3.5)) * -6;
+        charPosRef.current = { x: cx, y: cy };
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        // Black gothic dress
+        ctx.fillStyle = '#09090B';
+        ctx.strokeStyle = '#8B5CF6';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-11, -10);
+        ctx.lineTo(11, -10);
+        ctx.lineTo(22, 36);
+        ctx.lineTo(-22, 36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // White collar
+        ctx.fillStyle = '#F4F4F5';
+        ctx.beginPath();
+        ctx.moveTo(-8, -10);
+        ctx.lineTo(0, -2);
+        ctx.lineTo(8, -10);
+        ctx.closePath();
+        ctx.fill();
+        // Pale face & twin braids
+        ctx.fillStyle = '#E4E4E7';
+        ctx.beginPath();
+        ctx.arc(0, -22, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#09090B';
+        ctx.fillRect(-14, -22, 4.5, 25);
+        ctx.fillRect(9.5, -22, 4.5, 25);
+        // Thing scuttling beside her
+        const thingX = 34 + Math.sin(time * 5) * 6;
+        const thingY = 30 + Math.abs(Math.sin(time * 9)) * -5;
+        ctx.fillStyle = '#E2B49A';
+        ctx.fillRect(thingX - 5, thingY - 4, 10, 8);
+        ctx.fillRect(thingX - 6, thingY - 10, 2.5, 6);
+        ctx.fillRect(thingX - 1.5, thingY - 11, 2.5, 7);
+        ctx.fillRect(thingX + 3, thingY - 10, 2.5, 6);
+        ctx.restore();
+      }
+
+      // 9. BATMAN: Gotham 3D Skyline, Sweeping Bat-Signal, Rain & Gliding Batman
+      else {
+        const scroll = (time * 48) % 360;
+
+        // Sweeping Bat-Signal Searchlight Beam
+        const beamAngle = -0.35 + Math.sin(time * 0.7) * 0.25;
+        ctx.save();
+        ctx.translate(W * 0.2, H);
+        ctx.rotate(beamAngle);
+        const beamGrad = ctx.createLinearGradient(0, 0, 0, -H * 1.1);
+        beamGrad.addColorStop(0, 'rgba(245, 158, 11, 0.26)');
+        beamGrad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-130, -H * 1.15);
+        ctx.lineTo(130, -H * 1.15);
+        ctx.lineTo(16, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 3D Gotham Art-Deco Skyscrapers
+        for (let i = -1; i < Math.ceil(W / 160) + 2; i++) {
+          const bx = i * 165 - scroll;
+          const bh = H * (0.44 + (Math.abs(i) % 3) * 0.15);
+          const by = H - bh;
+          draw3DBox(bx, by, 108, bh, 26, '#181C28', '#08090D', '#050609');
+          for (let r = 0; r < 6; r++) {
+            for (let c = 0; c < 3; c++) {
+              if (by + 28 + r * 36 > H) continue;
+              ctx.globalAlpha = Math.sin(time * 1.9 + i + r + c) > -0.2 ? 0.78 : 0.14;
+              ctx.fillStyle = '#F59E0B';
+              ctx.fillRect(bx + 16 + c * 28, by + 24 + r * 36, 12, 18);
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Atmospheric Gotham Rain
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.lineWidth = 1;
+        for (let r = 0; r < 40; r++) {
+          const rx = ((r * 83 + time * 140) % W);
+          const ry = ((r * 67 + time * 460) % H);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 4, ry + 16);
+          ctx.stroke();
+        }
+
+        // Gliding Batman with Billowing Cape
+        const cx = cxBase + Math.sin(time * 1.25) * 165;
+        const cy = H * 0.46 + Math.cos(time * 2.1) * 32;
+        const capeFlare = Math.sin(time * 6) * 6;
+        charPosRef.current = { x: cx, y: cy };
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.cos(time * 1.25) * 0.14);
+        // Scalloped cape
+        ctx.fillStyle = '#090A0F';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -34);
+        ctx.lineTo(10, -24);
+        ctx.lineTo(42 + capeFlare, 20);
+        ctx.lineTo(16, 14);
+        ctx.lineTo(0, 32);
+        ctx.lineTo(-16, 14);
+        ctx.lineTo(-42 - capeFlare, 20);
+        ctx.lineTo(-10, -24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Bat ears & glowing white eyes
+        ctx.fillStyle = '#181C28';
+        ctx.beginPath();
+        ctx.moveTo(-7, -26);
+        ctx.lineTo(-9, -40);
+        ctx.lineTo(-2, -31);
+        ctx.lineTo(2, -31);
+        ctx.lineTo(9, -40);
+        ctx.lineTo(7, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(-5, -26, 3.5, 2);
+        ctx.fillRect(1.5, -26, 3.5, 2);
         ctx.restore();
       }
 
