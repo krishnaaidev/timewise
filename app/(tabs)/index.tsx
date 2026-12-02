@@ -46,9 +46,36 @@ export default function HomeScreen() {
 
   const workspaceMode: WorkspaceMode = user?.workspaceMode || 'college';
   const modeLabels = {
-    college: { itemLabel: 'Classes Today', addLabel: 'Add Subject', subjectCount: 'Subjects', examTitle: 'Upcoming Exams & Vivas' },
-    school: { itemLabel: 'Periods Today', addLabel: 'Add Subject', subjectCount: 'Subjects', examTitle: 'Upcoming Tests & Homework' },
-    office: { itemLabel: 'Tasks & Meetings', addLabel: 'Add Project', subjectCount: 'Projects', examTitle: 'Upcoming Deadlines & Reviews' },
+    college: {
+      roleName: 'College Student',
+      itemLabel: 'Classes Today',
+      addLabel: 'Add Subject',
+      subjectCount: 'Subjects',
+      examTitle: 'Upcoming Exams & Vivas',
+      setupDesc: 'Your College workspace starts blank. Add your subjects, define your weekly classes, and customize your 3D theme.',
+      step1: 'Add your subjects',
+      step2: 'Add weekly timetable slots',
+    },
+    school: {
+      roleName: 'School Student',
+      itemLabel: 'Periods Today',
+      addLabel: 'Add Subject',
+      subjectCount: 'Subjects',
+      examTitle: 'Upcoming Tests & Homework',
+      setupDesc: 'Your School workspace starts blank. Add your subjects, define your weekly class periods, and customize your 3D theme.',
+      step1: 'Add your subjects',
+      step2: 'Add weekly class periods',
+    },
+    office: {
+      roleName: 'Office Work',
+      itemLabel: 'Tasks & Meetings',
+      addLabel: 'Add Project',
+      subjectCount: 'Projects',
+      examTitle: 'Upcoming Deadlines & Reviews',
+      setupDesc: 'Your Office workspace starts blank. Add your projects, schedule your meetings & deep work blocks, and customize your 3D theme.',
+      step1: 'Add your projects',
+      step2: 'Add weekly work & meeting slots',
+    },
   }[workspaceMode];
 
   const todayStr = getTodayDateString();
@@ -79,7 +106,7 @@ export default function HomeScreen() {
         <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
           <View>
             <Text style={[styles.greetingSubtitle, { color: colors.textSecondary }]}>
-              {getGreeting()}
+              {getGreeting()} · {modeLabels.roleName}
             </Text>
             <Text style={[styles.greetingTitle, { color: colors.text }]}>
               {user?.fullName || 'Workspace'}
@@ -102,46 +129,17 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Workspace Mode Switcher: College / School / Office */}
-        <View style={styles.modeSwitcherRow}>
-          {([
-            { id: 'college', label: 'College Student', icon: 'school-outline' },
-            { id: 'school', label: 'School Student', icon: 'book-outline' },
-            { id: 'office', label: 'Office Work', icon: 'briefcase-outline' },
-          ] as { id: WorkspaceMode; label: string; icon: string }[]).map((m) => {
-            const active = workspaceMode === m.id;
-            return (
-              <TouchableOpacity
-                key={m.id}
-                onPress={() => updateProfile({ workspaceMode: m.id })}
-                style={[
-                  styles.modePill,
-                  {
-                    backgroundColor: active ? colors.primary : colors.surface,
-                    borderColor: active ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                <Ionicons name={m.icon as any} size={14} color={active ? '#FFFFFF' : colors.textSecondary} />
-                <Text style={[styles.modePillText, { color: active ? '#FFFFFF' : colors.text }]}>
-                  {m.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
         {/* Blank-Slate Setup Guide when user hasn't configured their environment yet */}
         {isBlankWorkspace && (
           <View style={[styles.setupCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.setupEyebrow, { color: colors.primary }]}>
-              NEW WORKSPACE SETUP
+              {modeLabels.roleName.toUpperCase()} WORKSPACE SETUP
             </Text>
             <Text style={[styles.setupTitle, { color: colors.text }]}>
               Build your own schedule
             </Text>
             <Text style={[styles.setupDesc, { color: colors.textSecondary }]}>
-              Your environment starts completely blank. Add your subjects, define your weekly classes, and customize your theme in Profile.
+              {modeLabels.setupDesc}
             </Text>
 
             <View style={styles.setupSteps}>
@@ -155,7 +153,7 @@ export default function HomeScreen() {
                   </Text>
                   <View>
                     <Text style={[styles.stepTitle, { color: colors.text }]}>
-                      Add your subjects
+                      {modeLabels.step1}
                     </Text>
                     <Text style={[styles.stepSub, { color: colors.textMuted }]}>
                       {subjects.length} created
@@ -175,7 +173,7 @@ export default function HomeScreen() {
                   </Text>
                   <View>
                     <Text style={[styles.stepTitle, { color: colors.text }]}>
-                      Add weekly timetable slots
+                      {modeLabels.step2}
                     </Text>
                     <Text style={[styles.stepSub, { color: colors.textMuted }]}>
                       {recurringSlots.length} scheduled
@@ -186,17 +184,17 @@ export default function HomeScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => router.push('/(tabs)/profile')}
+                onPress={() => router.push('/(tabs)/customization' as any)}
                 style={[styles.setupRow, { borderColor: colors.border, backgroundColor: colors.background }]}
               >
                 <View style={styles.setupRowLeft}>
                   <Text style={[styles.stepNum, { color: colors.textSecondary }]}>03</Text>
                   <View>
                     <Text style={[styles.stepTitle, { color: colors.text }]}>
-                      Choose theme, language & preferences
+                      Customize appearance & 3D theme
                     </Text>
                     <Text style={[styles.stepSub, { color: colors.textMuted }]}>
-                      Customize appearance in Profile
+                      Switch themes in Customization Studio
                     </Text>
                   </View>
                 </View>

@@ -75,7 +75,7 @@ export default function RootLayout() {
 
     if (isAuthenticated && user?.id) {
       loadSavedTheme(user.id);
-      loadUserTimetable(user.id);
+      loadUserTimetable(user.id, user.workspaceMode || 'college');
       loadUserGamification(user.id, user.fullName);
       loadUserFocus(user.id);
     } else {
@@ -83,7 +83,7 @@ export default function RootLayout() {
       resetGamification();
       resetFocus();
     }
-  }, [isInitialized, isAuthenticated, user?.id]);
+  }, [isInitialized, isAuthenticated, user?.id, user?.workspaceMode]);
 
   useEffect(() => {
     if (!isInitialized) return;

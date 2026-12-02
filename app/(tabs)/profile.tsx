@@ -34,6 +34,7 @@ export default function ProfileScreen() {
   const recurringSlots = useTimetableStore((s) => s.recurringSlots);
   const exceptions = useTimetableStore((s) => s.exceptions);
   const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
+  const loadUserTimetable = useTimetableStore((s) => s.loadUserTimetable);
   const restoreBackupData = useTimetableStore((s) => s.restoreBackupData);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -207,7 +208,12 @@ export default function ProfileScreen() {
                 ] as { id: WorkspaceMode; label: string }[]).map((m) => (
                   <TouchableOpacity
                     key={m.id}
-                    onPress={() => updateProfile({ workspaceMode: m.id })}
+                    onPress={async () => {
+                      await updateProfile({ workspaceMode: m.id });
+                      if (user?.id) {
+                        await loadUserTimetable(user.id, m.id);
+                      }
+                    }}
                     style={[
                       styles.optionChip,
                       {
