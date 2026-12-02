@@ -25,7 +25,6 @@ export default function TabsLayout() {
   const subjects = useTimetableStore((s) => s.subjects);
   const deleteSubject = useTimetableStore((s) => s.deleteSubject);
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
   const roleLabels = getRoleLabels(user?.workspaceMode);
   const { isDesktop, isTablet } = useResponsive();
   const { colors } = currentTheme;
@@ -131,106 +130,6 @@ export default function TabsLayout() {
                   </TouchableOpacity>
                 );
               })}
-
-              {/* Settings Dropdown (Profile, Customize & Sign Out) */}
-              <TouchableOpacity
-                onPress={() => setSettingsOpen((v) => !v)}
-                style={[
-                  styles.navItem,
-                  (pathname.includes('profile') || pathname.includes('customization')) && {
-                    backgroundColor: `${colors.primary}20`,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={settingsOpen ? 'settings' : 'settings-outline'}
-                  size={19}
-                  color={
-                    pathname.includes('profile') || pathname.includes('customization')
-                      ? colors.primary
-                      : colors.textSecondary
-                  }
-                />
-                <Text
-                  style={[
-                    styles.navLabel,
-                    {
-                      flex: 1,
-                      color:
-                        pathname.includes('profile') || pathname.includes('customization')
-                          ? colors.primary
-                          : colors.textSecondary,
-                      fontWeight:
-                        pathname.includes('profile') || pathname.includes('customization')
-                          ? '800'
-                          : '600',
-                    },
-                  ]}
-                >
-                  Settings
-                </Text>
-                <Ionicons
-                  name={settingsOpen ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={colors.textSecondary}
-                />
-              </TouchableOpacity>
-
-              {settingsOpen && (
-                <View style={styles.settingsSubmenu}>
-                  <TouchableOpacity
-                    onPress={() => router.push('/(tabs)/profile' as any)}
-                    style={[
-                      styles.subNavItem,
-                      pathname.includes('profile') && { backgroundColor: `${colors.primary}18` },
-                    ]}
-                  >
-                    <Ionicons
-                      name={pathname.includes('profile') ? 'person' : 'person-outline'}
-                      size={16}
-                      color={pathname.includes('profile') ? colors.primary : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.subNavLabel,
-                        { color: pathname.includes('profile') ? colors.primary : colors.textSecondary },
-                      ]}
-                    >
-                      Profile
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => router.push('/(tabs)/customization' as any)}
-                    style={[
-                      styles.subNavItem,
-                      pathname.includes('customization') && { backgroundColor: `${colors.primary}18` },
-                    ]}
-                  >
-                    <Ionicons
-                      name={pathname.includes('customization') ? 'color-palette' : 'color-palette-outline'}
-                      size={16}
-                      color={pathname.includes('customization') ? colors.primary : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.subNavLabel,
-                        { color: pathname.includes('customization') ? colors.primary : colors.textSecondary },
-                      ]}
-                    >
-                      Customize
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={logout}
-                    style={[styles.subNavItem, { backgroundColor: `${colors.error}12` }]}
-                  >
-                    <Ionicons name="log-out-outline" size={16} color={colors.error} />
-                    <Text style={[styles.subNavLabel, { color: colors.error }]}>Sign out</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
             </View>
 
             {/* Navbar All Subjects / Projects List (Add / Edit / Delete) */}
@@ -296,6 +195,100 @@ export default function TabsLayout() {
               )}
             </View>
           </ScrollView>
+
+          {/* Settings at Bottom of Sidebar (Profile & Customize) */}
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, marginTop: 6 }}>
+            <TouchableOpacity
+              onPress={() => setSettingsOpen((v) => !v)}
+              style={[
+                styles.navItem,
+                (pathname.includes('profile') || pathname.includes('customization')) && {
+                  backgroundColor: `${colors.primary}20`,
+                },
+              ]}
+            >
+              <Ionicons
+                name={settingsOpen ? 'settings' : 'settings-outline'}
+                size={19}
+                color={
+                  pathname.includes('profile') || pathname.includes('customization')
+                    ? colors.primary
+                    : colors.textSecondary
+                }
+              />
+              <Text
+                style={[
+                  styles.navLabel,
+                  {
+                    flex: 1,
+                    color:
+                      pathname.includes('profile') || pathname.includes('customization')
+                        ? colors.primary
+                        : colors.textSecondary,
+                    fontWeight:
+                      pathname.includes('profile') || pathname.includes('customization')
+                        ? '800'
+                        : '600',
+                  },
+                ]}
+              >
+                Settings
+              </Text>
+              <Ionicons
+                name={settingsOpen ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+
+            {settingsOpen && (
+              <View style={styles.settingsSubmenu}>
+                <TouchableOpacity
+                  onPress={() => router.push('/(tabs)/profile' as any)}
+                  style={[
+                    styles.subNavItem,
+                    pathname.includes('profile') && { backgroundColor: `${colors.primary}18` },
+                  ]}
+                >
+                  <Ionicons
+                    name={pathname.includes('profile') ? 'person' : 'person-outline'}
+                    size={16}
+                    color={pathname.includes('profile') ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.subNavLabel,
+                      { color: pathname.includes('profile') ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    Profile
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => router.push('/(tabs)/customization' as any)}
+                  style={[
+                    styles.subNavItem,
+                    pathname.includes('customization') && { backgroundColor: `${colors.primary}18` },
+                  ]}
+                >
+                  <Ionicons
+                    name={pathname.includes('customization') ? 'color-palette' : 'color-palette-outline'}
+                    size={16}
+                    color={pathname.includes('customization') ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.subNavLabel,
+                      { color: pathname.includes('customization') ? colors.primary : colors.textSecondary },
+                    ]}
+                  >
+                    Customize
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
 
           {/* Footer inside Navbar / Sidebar */}
           <View style={[styles.sidebarFooter, { borderTopColor: colors.border }]}>
