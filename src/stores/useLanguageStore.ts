@@ -21,30 +21,12 @@ export const useLanguageStore = create<LanguageStoreState>((set) => ({
   isRTL: false,
   t: TRANSLATIONS.en,
 
-  setLanguage: (code: LanguageCode) => {
-    const meta = LANGUAGES.find((l) => l.code === code) || LANGUAGES[0];
-    const t = TRANSLATIONS[code] || TRANSLATIONS.en;
-    if (I18nManager.isRTL !== meta.isRTL) {
-      try {
-        I18nManager.allowRTL(meta.isRTL);
-        I18nManager.forceRTL(meta.isRTL);
-      } catch {
-        // Web fallback handled via direction style
-      }
-    }
-    set({ language: code, isRTL: meta.isRTL, t });
-    storage.setItem('timewise_language', code);
+  setLanguage: (_code: LanguageCode) => {
+    set({ language: 'en', isRTL: false, t: TRANSLATIONS.en });
+    storage.setItem('timewise_language', 'en');
   },
 
   loadSavedLanguage: async () => {
-    try {
-      const saved = (await storage.getItem('timewise_language')) as LanguageCode | null;
-      if (saved && TRANSLATIONS[saved]) {
-        const meta = LANGUAGES.find((l) => l.code === saved) || LANGUAGES[0];
-        set({ language: saved, isRTL: meta.isRTL, t: TRANSLATIONS[saved] });
-      }
-    } catch (e) {
-      console.warn('Failed loading language:', e);
-    }
+    set({ language: 'en', isRTL: false, t: TRANSLATIONS.en });
   },
 }));

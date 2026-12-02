@@ -14,9 +14,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useAuthStore } from '../../src/stores/useAuthStore';
-import { useLanguageStore } from '../../src/stores/useLanguageStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
-import { LANGUAGES } from '../../src/i18n/translations';
+import { VOICE_LANGUAGES } from '../../src/services/aiAssistant';
 import { notificationService } from '../../src/services/notificationService';
 import { syncService } from '../../src/services/syncService';
 import { WorkspaceMode } from '../../src/types/auth';
@@ -30,9 +29,6 @@ export default function ProfileScreen() {
   const user = useAuthStore((s) => s.user);
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const logout = useAuthStore((s) => s.logout);
-
-  const language = useLanguageStore((s) => s.language);
-  const setLanguage = useLanguageStore((s) => s.setLanguage);
 
   const subjects = useTimetableStore((s) => s.subjects);
   const recurringSlots = useTimetableStore((s) => s.recurringSlots);
@@ -275,18 +271,18 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Multi-Language Support */}
+          {/* AI & Spoken Voice Language (Website UI stays English) */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Language & RTL Support (12 Languages)
+              AI & Spoken Voice Language
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.langRow}>
-              {LANGUAGES.map((lang) => {
-                const active = language === lang.code;
+              {VOICE_LANGUAGES.map((vl) => {
+                const active = (user?.voiceLang || 'en-IN') === vl.code;
                 return (
                   <TouchableOpacity
-                    key={lang.code}
-                    onPress={() => setLanguage(lang.code)}
+                    key={vl.code}
+                    onPress={() => updateProfile({ voiceLang: vl.code })}
                     style={[
                       styles.langPill,
                       {
@@ -296,7 +292,7 @@ export default function ProfileScreen() {
                     ]}
                   >
                     <Text style={[styles.langText, { color: active ? '#FFFFFF' : currentTheme.colors.text }]}>
-                      {lang.nativeName} {lang.isRTL ? '(RTL)' : ''}
+                      {vl.label}
                     </Text>
                   </TouchableOpacity>
                 );
