@@ -11,13 +11,23 @@ import {
 } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
-import { THEMES } from '../src/constants/Colors';
 import { useAuthStore } from '../src/stores/useAuthStore';
 import { useResponsive } from '../src/utils/responsive';
 
+const AUTH_COLORS = {
+  background: '#F1F5F9',
+  surface: '#FFFFFF',
+  border: '#E2E8F0',
+  primary: '#4F46E5',
+  accent: '#0EA5E9',
+  text: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#64748B',
+  error: '#DC2626',
+};
+
 export default function AuthScreen() {
-  const currentTheme = THEMES.paper;
-  const { colors } = currentTheme;
+  const colors = AUTH_COLORS;
   const { isDesktop, isTablet } = useResponsive();
 
   const login = useAuthStore((s) => s.login);

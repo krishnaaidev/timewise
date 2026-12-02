@@ -42,7 +42,20 @@ export default function RootLayout() {
 
   const inAuthGroup = (segments[0] as string) === 'auth';
   const showLiveTheme = isAuthenticated && !inAuthGroup;
-  const effectiveTheme = showLiveTheme ? currentTheme : THEMES.paper;
+  const effectiveTheme = showLiveTheme
+    ? currentTheme
+    : {
+        ...THEMES.paper,
+        colors: {
+          ...THEMES.paper.colors,
+          background: '#F1F5F9',
+          surface: '#FFFFFF',
+          border: '#E2E8F0',
+          primary: '#4F46E5',
+          text: '#0F172A',
+          textSecondary: '#475569',
+        },
+      };
   const effectiveFontStyle = showLiveTheme ? fontStyle : 'system';
 
   // Sync theme background, text color, and font family on Web globally
