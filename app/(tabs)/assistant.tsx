@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,12 +10,17 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
+import { useAuthStore } from '../../src/stores/useAuthStore';
+import { useMusicStore } from '../../src/stores/useMusicStore';
 import {
+  getPersonalizedSuggestions,
   parseNaturalLanguageCommand,
   ProposedScheduleChange,
   speakText,
+  VOICE_LANGUAGES,
   VoicePersonality,
 } from '../../src/services/aiAssistant';
 import { getTodayDateString } from '../../src/utils/time';
@@ -31,14 +36,19 @@ interface ChatMessage {
 }
 
 export default function AssistantScreen() {
+  const params = useLocalSearchParams<{ voicePrompt?: string }>();
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
+  const user = useAuthStore((s) => s.user);
   const subjects = useTimetableStore((s) => s.subjects);
   const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
   const createException = useTimetableStore((s) => s.createException);
+  const playSong = useMusicStore((s) => s.playSong);
+  const stopSong = useMusicStore((s) => s.stopSong);
 
   const [input, setInput] = useState('');
   const [personality, setPersonality] = useState<VoicePersonality>('supportive');
+  const [voiceLang, setVoiceLang] = useState<string>(user?.voiceLang || 'en-IN');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [isListening, setIsListening] = useState(false);
 
@@ -46,7 +56,7 @@ export default function AssistantScreen() {
     {
       id: 'welcome-1',
       sender: 'ai',
-      text: 'Hi! I am your TimeWise AI Buddy 🤖✨. Talk to me in English or Hinglish — e.g. "Kal viva 2 ghante delay hai" or "Find free slots today".',
+      text: 'Hi! I am your TimeWise AI Buddy. Talk to me in English, Hinglish, or your preferred language — or say "Play Kesariya" to listen to any song!',
       emotion: 'happy',
     },
   ]);
@@ -72,6 +82,15 @@ export default function AssistantScreen() {
       applyCharacterLiveTheme(aiRes.themeSuggestion as any);
     }
 
+    if (aiRes.playSongQuery) {
+      if (aiRes.playSongQuery === '__STOP__') {
+        stopSong();
+      } else {
+        soundService.stopAmbient();
+        playSong(aiRes.playSongQuery);
+      }
+    }
+
     const aiMsg: ChatMessage = {
       id: `a-${Date.now() + 1}`,
       sender: 'ai',
@@ -85,9 +104,15 @@ export default function AssistantScreen() {
     soundService.triggerHaptic('light');
 
     if (voiceEnabled) {
-      speakText(aiRes.text, personality);
+      speakText(aiRes.text, personality, voiceLang);
     }
   };
+
+  useEffect(() => {
+    if (params.voicePrompt && typeof params.voicePrompt === 'string') {
+      sendMessage(params.voicePrompt);
+    }
+  }, [params.voicePrompt]);
 
   const handleConfirmChange = (msgId: string, change: ProposedScheduleChange) => {
     createException({
@@ -113,7 +138,7 @@ export default function AssistantScreen() {
         (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRec) {
         const rec = new SpeechRec();
-        rec.lang = 'en-IN';
+        rec.lang = voiceLang;
         setIsListening(true);
         rec.onresult = (e: any) => {
           const transcript = e.results?.[0]?.[0]?.transcript || '';
@@ -130,13 +155,12 @@ export default function AssistantScreen() {
     sendMessage('Kal viva 2 ghante delay hai');
   };
 
-  const quickPrompts = [
-    'Kal viva 2 ghante delay hai',
-    'Find free slots today',
-    'Cancel DAA today',
-    'Suggest a theme',
-    'Chai break!',
-  ];
+  const todaySchedule = getScheduleForDate(getTodayDateString());
+  const quickPrompts = getPersonalizedSuggestions(
+    user?.workspaceMode || 'college',
+    subjects,
+    todaySchedule.slots
+  );
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: 'transparent' }]}>
@@ -176,31 +200,56 @@ export default function AssistantScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Voice Personality Selector (#104) */}
+      {/* Voice Personality & Multi-Language Selector */}
       <View style={[styles.personalityBar, { backgroundColor: currentTheme.colors.surface, borderBottomColor: currentTheme.colors.border }]}>
-        <Text style={[styles.persLabel, { color: currentTheme.colors.textSecondary }]}>VOICE:</Text>
-        {(['supportive', 'energetic', 'calm'] as VoicePersonality[]).map((p) => (
-          <TouchableOpacity
-            key={p}
-            onPress={() => setPersonality(p)}
-            style={[
-              styles.persChip,
-              {
-                backgroundColor:
-                  personality === p ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
-              },
-            ]}
-          >
-            <Text
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 6 }}>
+          <Text style={[styles.persLabel, { color: currentTheme.colors.textSecondary }]}>VOICE:</Text>
+          {(['supportive', 'energetic', 'calm'] as VoicePersonality[]).map((p) => (
+            <TouchableOpacity
+              key={p}
+              onPress={() => setPersonality(p)}
               style={[
-                styles.persText,
-                { color: personality === p ? '#FFFFFF' : currentTheme.colors.text },
+                styles.persChip,
+                {
+                  backgroundColor:
+                    personality === p ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
+                },
               ]}
             >
-              {p.toUpperCase()}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.persText,
+                  { color: personality === p ? '#FFFFFF' : currentTheme.colors.text },
+                ]}
+              >
+                {p.toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <Text style={[styles.persLabel, { color: currentTheme.colors.textSecondary, marginLeft: 8 }]}>LANG:</Text>
+          {VOICE_LANGUAGES.map((vl) => (
+            <TouchableOpacity
+              key={vl.code}
+              onPress={() => setVoiceLang(vl.code)}
+              style={[
+                styles.persChip,
+                {
+                  backgroundColor:
+                    voiceLang === vl.code ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.persText,
+                  { color: voiceLang === vl.code ? '#FFFFFF' : currentTheme.colors.text },
+                ]}
+              >
+                {vl.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
       {/* Chat Messages */}

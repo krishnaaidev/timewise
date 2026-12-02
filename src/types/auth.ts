@@ -1,3 +1,5 @@
+export type WorkspaceMode = 'college' | 'school' | 'office';
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -5,6 +7,10 @@ export interface UserProfile {
   avatarUrl?: string;
   institution?: string;
   semester?: string;
+  workspaceMode?: WorkspaceMode;
+  whatsappNumber?: string;
+  whatsappAutoReminder?: boolean;
+  voiceLang?: string;
   createdAt: string;
 }
 

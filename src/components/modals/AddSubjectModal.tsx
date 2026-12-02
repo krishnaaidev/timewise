@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   View,
@@ -10,10 +10,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
+import { Subject } from '../../types/timetable';
 
 interface AddSubjectModalProps {
   visible: boolean;
   onClose: () => void;
+  editingSubject?: Subject | null;
 }
 
 const SUBJECT_SWATCHES = [
@@ -27,29 +29,56 @@ const SUBJECT_SWATCHES = [
   '#059669',
 ];
 
-export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClose }) => {
+export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClose, editingSubject }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const { colors } = currentTheme;
   const addSubject = useTimetableStore((s) => s.addSubject);
+  const updateSubject = useTimetableStore((s) => s.updateSubject);
+  const deleteSubject = useTimetableStore((s) => s.deleteSubject);
 
   const [name, setName] = useState('');
   const [shortCode, setShortCode] = useState('');
   const [color, setColor] = useState(SUBJECT_SWATCHES[0]);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!visible) return;
+    setError('');
+    if (editingSubject) {
+      setName(editingSubject.name);
+      setShortCode(editingSubject.shortCode);
+      setColor(editingSubject.color);
+    } else {
+      setName('');
+      setShortCode('');
+      setColor(SUBJECT_SWATCHES[0]);
+    }
+  }, [visible, editingSubject]);
+
   const handleSave = () => {
     if (!name.trim() || !shortCode.trim()) {
       setError('Enter both a subject name and short code.');
       return;
     }
-    addSubject({
+    const payload = {
       name: name.trim(),
       shortCode: shortCode.trim().toUpperCase().slice(0, 8),
       color,
-    });
+    };
+    if (editingSubject) {
+      updateSubject(editingSubject.id, payload);
+    } else {
+      addSubject(payload);
+    }
     setName('');
     setShortCode('');
     setError('');
+    onClose();
+  };
+
+  const handleDelete = () => {
+    if (!editingSubject) return;
+    deleteSubject(editingSubject.id);
     onClose();
   };
 
@@ -58,7 +87,9 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
       <View style={styles.overlay}>
         <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.title, { color: colors.text }]}>New Subject</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {editingSubject ? 'Edit Subject' : 'New Subject'}
+            </Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
@@ -106,12 +137,22 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
               <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
             )}
 
-            <TouchableOpacity
-              onPress={handleSave}
-              style={[styles.saveBtn, { backgroundColor: colors.primary }]}
-            >
-              <Text style={styles.saveText}>Create Subject</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              {editingSubject && (
+                <TouchableOpacity
+                  onPress={handleDelete}
+                  style={[styles.saveBtn, { flex: 1, marginTop: 0, backgroundColor: `${colors.error}18`, borderWidth: 1, borderColor: colors.error }]}
+                >
+                  <Text style={[styles.saveText, { color: colors.error }]}>Delete</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                onPress={handleSave}
+                style={[styles.saveBtn, { flex: 2, marginTop: 0, backgroundColor: colors.primary }]}
+              >
+                <Text style={styles.saveText}>{editingSubject ? 'Update Subject' : 'Create Subject'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </View>

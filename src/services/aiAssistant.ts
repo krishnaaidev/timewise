@@ -32,6 +32,7 @@ export interface AiResponse {
   proposedChange?: ProposedScheduleChange;
   freeSlots?: { startTime: string; endTime: string; durationMins: number }[];
   themeSuggestion?: string;
+  playSongQuery?: string;
 }
 
 const MOTIVATIONAL_QUOTES = [
@@ -111,6 +112,41 @@ export function parseNaturalLanguageCommand(
       if (key === 'chai' || key === 'bunk' || key === 'motivation' || lower.length < 10) {
         return { text: reply, emotion: 'playful' };
       }
+    }
+  }
+
+  // 1B. YouTube Audio-Only Song Playback Commands
+  if (
+    lower === 'stop song' ||
+    lower === 'stop music' ||
+    lower.includes('gaana band') ||
+    lower.includes('music band')
+  ) {
+    return {
+      text: 'Stopped the background song audio.',
+      emotion: 'happy',
+      playSongQuery: '__STOP__',
+    };
+  }
+
+  const youtubeUrlMatch = clean.match(/https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[^\s]+/i);
+  if (youtubeUrlMatch) {
+    return {
+      text: 'Playing audio-only from your YouTube link!',
+      emotion: 'happy',
+      playSongQuery: youtubeUrlMatch[0],
+    };
+  }
+
+  const playSongMatch = clean.match(/^(?:please\s+)?(?:play|bajao|chalao|sunao)\s+(?:the\s+)?(?:song\s+|music\s+|gaana\s+)?(.+)/i);
+  if (playSongMatch && playSongMatch[1]) {
+    const songName = playSongMatch[1].replace(/\s+(?:song|on youtube|audio|please)$/i, '').trim();
+    if (songName) {
+      return {
+        text: `Playing "${songName}" (audio only via YouTube) in the background player!`,
+        emotion: 'happy',
+        playSongQuery: songName,
+      };
     }
   }
 
@@ -287,20 +323,86 @@ export function parseNaturalLanguageCommand(
   };
 }
 
+export function getPersonalizedSuggestions(
+  role: 'college' | 'school' | 'office',
+  subjects: Subject[],
+  todaySlots: EffectiveSlot[]
+): string[] {
+  const firstSub = subjects[0]?.shortCode || (role === 'office' ? 'Standup' : 'Maths');
+  const secondSub = subjects[1]?.shortCode || (role === 'office' ? 'Deep Work' : 'Science');
+
+  if (role === 'office') {
+    return [
+      `Delay ${firstSub} by 1 hour`,
+      'Find free slots today',
+      `Add extra ${secondSub} session tomorrow`,
+      'Play Lo-Fi chill song',
+      'Switch to Batman theme',
+    ];
+  }
+
+  if (role === 'school') {
+    return [
+      `Cancel ${firstSub} today`,
+      'Find free slots today',
+      `Add extra ${secondSub} session tomorrow`,
+      'Play Kesariya song',
+      'Switch to Doraemon theme',
+    ];
+  }
+
+  return [
+    todaySlots.length > 0 ? `Delay ${firstSub} by 1 hour` : 'Find free slots today',
+    'Kal viva 2 ghante delay hai',
+    `Cancel ${firstSub} today`,
+    'Play Kesariya song',
+    'Switch to Spider-Man theme',
+  ];
+}
+
+export const VOICE_LANGUAGES: { code: string; label: string }[] = [
+  { code: 'en-IN', label: 'EN (IN)' },
+  { code: 'hi-IN', label: 'हिंदी' },
+  { code: 'en-US', label: 'EN (US)' },
+  { code: 'te-IN', label: 'తెలుగు' },
+  { code: 'ta-IN', label: 'தமிழ்' },
+  { code: 'ja-JP', label: '日本語' },
+  { code: 'es-ES', label: 'ES' },
+  { code: 'fr-FR', label: 'FR' },
+];
+
 /**
- * Cross-platform Text-to-Speech (#85, #104, #109)
+ * Cross-platform Natural Multi-Language Text-to-Speech
  */
-export async function speakText(text: string, personality: VoicePersonality = 'supportive') {
-  const cleanText = text.replace(/\*\*/g, '').replace(/[•💡☕👀🔥]/g, '');
-  const pitch = personality === 'energetic' ? 1.15 : personality === 'calm' ? 0.9 : 1.0;
-  const rate = personality === 'energetic' ? 1.08 : personality === 'calm' ? 0.92 : 1.0;
+export async function speakText(
+  text: string,
+  personality: VoicePersonality = 'supportive',
+  voiceLang: string = 'en-IN'
+) {
+  const cleanText = text.replace(/\*\*/g, '').replace(/[•💡☕👀🔥🤖✨]/g, '');
+  const pitch = personality === 'energetic' ? 1.12 : personality === 'calm' ? 0.94 : 1.02;
+  const rate = personality === 'energetic' ? 1.06 : personality === 'calm' ? 0.93 : 0.99;
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = voiceLang;
       utter.pitch = pitch;
       utter.rate = rate;
+
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        const langPrefix = voiceLang.split('-')[0].toLowerCase();
+        const exactMatches = voices.filter((v) => v.lang.toLowerCase() === voiceLang.toLowerCase());
+        const prefixMatches = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+        const pool = exactMatches.length > 0 ? exactMatches : prefixMatches;
+        const preferred =
+          pool.find((v) => /google|natural|neural|samantha|rishi|lekha|veena|siri/i.test(v.name)) ||
+          pool[0];
+        if (preferred) utter.voice = preferred;
+      }
+
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore
@@ -311,7 +413,7 @@ export async function speakText(text: string, personality: VoicePersonality = 's
   try {
     // @ts-ignore optional native dependency
     const Speech = await import('expo-speech');
-    Speech.speak(cleanText, { pitch, rate });
+    Speech.speak(cleanText, { language: voiceLang, pitch, rate });
   } catch {
     // Ignore
   }

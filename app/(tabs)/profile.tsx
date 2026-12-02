@@ -11,37 +11,21 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CHARACTER_LIVE_THEMES, useThemeStore } from '../../src/stores/useThemeStore';
+import { useRouter } from 'expo-router';
+import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useAuthStore } from '../../src/stores/useAuthStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
-import { THEMES } from '../../src/constants/Colors';
-import { FontStyle, LayoutDensity, LiveMotionPreset, ThemeId } from '../../src/types/theme';
 import { LANGUAGES } from '../../src/i18n/translations';
 import { notificationService } from '../../src/services/notificationService';
 import { syncService } from '../../src/services/syncService';
-import { CustomThemeModal } from '../../src/components/modals/CustomThemeModal';
-import { CharacterThemeBadge } from '../../src/components/common/CharacterThemeBadge';
-import { useResponsive } from '../../src/utils/responsive';
+import { WorkspaceMode } from '../../src/types/auth';
+import { buildDailyScheduleWhatsAppText, openWhatsAppShare } from '../../src/services/whatsappService';
+import { getTodayDateString } from '../../src/utils/time';
 
 export default function ProfileScreen() {
-  const { isDesktop, isTablet } = useResponsive();
+  const router = useRouter();
   const currentTheme = useThemeStore((s) => s.currentTheme);
-  const themeId = useThemeStore((s) => s.themeId);
-  const setThemeId = useThemeStore((s) => s.setThemeId);
-  const density = useThemeStore((s) => s.density);
-  const setDensity = useThemeStore((s) => s.setDensity);
-  const fontStyle = useThemeStore((s) => s.fontStyle);
-  const setFontStyle = useThemeStore((s) => s.setFontStyle);
-  const liveMotion = useThemeStore((s) => s.liveMotion);
-  const setLiveMotion = useThemeStore((s) => s.setLiveMotion);
-  const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
-  const customWallpaper = useThemeStore((s) => s.customWallpaper);
-  const setCustomWallpaper = useThemeStore((s) => s.setCustomWallpaper);
-  const autoSwitchEnabled = useThemeStore((s) => s.autoSwitchEnabled);
-  const setAutoSwitchEnabled = useThemeStore((s) => s.setAutoSwitchEnabled);
-  const subjectSyncEnabled = useThemeStore((s) => s.subjectSyncEnabled);
-  const setSubjectSyncEnabled = useThemeStore((s) => s.setSubjectSyncEnabled);
 
   const user = useAuthStore((s) => s.user);
   const updateProfile = useAuthStore((s) => s.updateProfile);
@@ -53,49 +37,48 @@ export default function ProfileScreen() {
   const subjects = useTimetableStore((s) => s.subjects);
   const recurringSlots = useTimetableStore((s) => s.recurringSlots);
   const exceptions = useTimetableStore((s) => s.exceptions);
+  const getScheduleForDate = useTimetableStore((s) => s.getScheduleForDate);
   const restoreBackupData = useTimetableStore((s) => s.restoreBackupData);
 
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [institution, setInstitution] = useState(user?.institution || '');
   const [semester, setSemester] = useState(user?.semester || '');
-  const [wallpaperUrl, setWallpaperUrl] = useState(customWallpaper.uri || '');
+  const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsappNumber || '');
+  const [whatsappAuto, setWhatsappAuto] = useState(Boolean(user?.whatsappAutoReminder));
+  const [whatsappSavedMsg, setWhatsappSavedMsg] = useState('');
   const [notifStatus, setNotifStatus] = useState<string>('Check Status');
   const [morningAlarm, setMorningAlarm] = useState(true);
   const [exerciseAlerts, setExerciseAlerts] = useState(true);
-  const [customThemeVisible, setCustomThemeVisible] = useState(false);
   const [backupText, setBackupText] = useState('');
   const [syncMessage, setSyncMessage] = useState('');
+
+  const workspaceMode: WorkspaceMode = user?.workspaceMode || 'college';
 
   const handleSaveProfile = async () => {
     await updateProfile({ fullName, institution, semester });
     setIsEditing(false);
   };
 
-  const handlePickWallpaperFile = () => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = (e: any) => {
-      const file = e.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUri = reader.result as string;
-        if (dataUri) {
-          setWallpaperUrl(dataUri);
-          setCustomWallpaper({ uri: dataUri, opacity: 0.55, motion: 'ken_burns' });
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
+  const handleSaveWhatsApp = async () => {
+    await updateProfile({
+      whatsappNumber: whatsappNumber.trim(),
+      whatsappAutoReminder: whatsappAuto,
+    });
+    setWhatsappSavedMsg('WhatsApp automation settings saved.');
   };
 
-  const handleApplyWallpaperUrl = () => {
-    if (!wallpaperUrl.trim()) return;
-    setCustomWallpaper({ uri: wallpaperUrl.trim() });
+  const handleSendWhatsAppNow = () => {
+    const todayStr = getTodayDateString();
+    const schedule = getScheduleForDate(todayStr);
+    const msg = buildDailyScheduleWhatsAppText(
+      user?.fullName || 'User',
+      workspaceMode,
+      todayStr,
+      schedule.slots,
+      subjects
+    );
+    openWhatsAppShare(whatsappNumber || user?.whatsappNumber, msg);
   };
 
   const handleTestNotifications = async () => {
@@ -144,19 +127,16 @@ export default function ProfileScreen() {
     }
   };
 
-  const themesList = Object.values(THEMES);
-  const tileWidth = isDesktop ? '31.5%' : isTablet ? '31.5%' : '48%';
-
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: 'transparent' }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.responsiveContainer}>
           <View style={styles.header}>
             <Text style={[styles.title, { color: currentTheme.colors.text }]}>
-              Profile & Customization
+              Profile & Workspace
             </Text>
             <Text style={[styles.subtitle, { color: currentTheme.colors.textSecondary }]}>
-              Animated character themes, custom live wallpapers, 12 languages & sync
+              Account details, College / School / Office mode, WhatsApp automation & sync
             </Text>
           </View>
 
@@ -217,321 +197,81 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* Animated Character & Universe Live Themes */}
+          {/* Workspace Role & Customization Shortcut */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Animated Character Live Themes
-            </Text>
-            <Text style={[styles.sectionSubtitle, { color: currentTheme.colors.textSecondary }]}>
-              Live animated SVG vector worlds with matching color palettes
-            </Text>
-
-            <View style={styles.themeGrid}>
-              {CHARACTER_LIVE_THEMES.map((ct) => {
-                const active = liveMotion === ct.id;
-                return (
-                  <TouchableOpacity
-                    key={ct.id}
-                    activeOpacity={0.8}
-                    onPress={() => applyCharacterLiveTheme(ct.id)}
-                    style={[
-                      styles.themeTile,
-                      {
-                        width: tileWidth as any,
-                        backgroundColor: ct.bgTint,
-                        borderColor: active ? ct.primary : currentTheme.colors.border,
-                        borderWidth: active ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    <View style={styles.charTileHeader}>
-                      <CharacterThemeBadge id={ct.id} />
-                      <View style={styles.themePreviewRow}>
-                        <View style={[styles.colorBlock, { backgroundColor: ct.primary }]} />
-                        <View style={[styles.colorBlock, { backgroundColor: ct.accent }]} />
-                      </View>
-                    </View>
-                    <Text
-                      style={[
-                        styles.themeName,
-                        { color: ct.mode === 'dark' ? '#F8FAFC' : '#18181B', fontWeight: active ? '800' : '600' },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {ct.name}
-                    </Text>
-                    <Text
-                      style={{ fontSize: 10, color: ct.mode === 'dark' ? '#94A3B8' : '#64748B', marginTop: 2 }}
-                      numberOfLines={1}
-                    >
-                      {ct.subtitle}
-                    </Text>
-                    {active && (
-                      <View style={[styles.selectedCheck, { backgroundColor: ct.primary }]}>
-                        <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Custom Live Wallpaper Uploader & URL */}
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Custom Live Wallpaper (Image / GIF / URL)
-            </Text>
-            <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 10 }]}>
-              <View style={styles.btnRow}>
-                {Platform.OS === 'web' && (
-                  <TouchableOpacity
-                    onPress={handlePickWallpaperFile}
-                    style={[styles.secBtn, { backgroundColor: currentTheme.colors.primary }]}
-                  >
-                    <Text style={styles.smallBtnText}>Upload Image / GIF</Text>
-                  </TouchableOpacity>
-                )}
-                {Boolean(customWallpaper.uri) && (
-                  <TouchableOpacity
-                    onPress={() => {
-                      setWallpaperUrl('');
-                      setCustomWallpaper({ uri: '' });
-                      setLiveMotion('drift');
-                    }}
-                    style={[styles.secBtn, { backgroundColor: currentTheme.colors.surfaceLight, borderColor: currentTheme.colors.border, borderWidth: 1 }]}
-                  >
-                    <Text style={[styles.secBtnText, { color: currentTheme.colors.error }]}>Clear Wallpaper</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              <View style={styles.urlRow}>
-                <TextInput
-                  value={wallpaperUrl}
-                  onChangeText={setWallpaperUrl}
-                  placeholder="Or paste Image / GIF URL (https://...)"
-                  placeholderTextColor={currentTheme.colors.textMuted}
-                  style={[styles.input, { flex: 1, color: currentTheme.colors.text, borderColor: currentTheme.colors.border }]}
-                />
-                <TouchableOpacity
-                  onPress={handleApplyWallpaperUrl}
-                  style={[styles.smallBtn, { backgroundColor: currentTheme.colors.primary, justifyContent: 'center' }]}
-                >
-                  <Text style={styles.smallBtnText}>Apply</Text>
-                </TouchableOpacity>
-              </View>
-
-              <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>
-                Motion & Opacity
-              </Text>
-              <View style={styles.chipRow}>
-                {(
-                  [
-                    { id: 'ken_burns', label: 'Pan & Zoom' },
-                    { id: 'float', label: 'Float' },
-                    { id: 'static', label: 'Still' },
-                  ] as const
-                ).map((m) => (
-                  <TouchableOpacity
-                    key={m.id}
-                    onPress={() => setCustomWallpaper({ motion: m.id })}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor:
-                          customWallpaper.motion === m.id
-                            ? currentTheme.colors.primary
-                            : currentTheme.colors.surfaceLight,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionChipText,
-                        { color: customWallpaper.motion === m.id ? '#FFFFFF' : currentTheme.colors.text },
-                      ]}
-                    >
-                      {m.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-
-                {[0.35, 0.55, 0.75].map((op) => (
-                  <TouchableOpacity
-                    key={op}
-                    onPress={() => setCustomWallpaper({ opacity: op })}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor:
-                          Math.abs(customWallpaper.opacity - op) < 0.05
-                            ? currentTheme.colors.primary
-                            : currentTheme.colors.surfaceLight,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionChipText,
-                        {
-                          color:
-                            Math.abs(customWallpaper.opacity - op) < 0.05
-                              ? '#FFFFFF'
-                              : currentTheme.colors.text,
-                        },
-                      ]}
-                    >
-                      {Math.round(op * 100)}%
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-          </View>
-
-          {/* 10+ Ready Themes + Custom Theme Builder */}
-          <View style={styles.section}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-                  Base Color Themes & Builder
-                </Text>
-                <Text style={[styles.sectionSubtitle, { color: currentTheme.colors.textSecondary }]}>
-                  One-tap switch or build & share your own
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setCustomThemeVisible(true)}
-                style={[styles.smallBtn, { backgroundColor: currentTheme.colors.primary }]}
-              >
-                <Text style={styles.smallBtnText}>+ Custom</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.themeGrid}>
-              {themesList.map((t) => {
-                const isSelected = themeId === t.id;
-                return (
-                  <TouchableOpacity
-                    key={t.id}
-                    activeOpacity={0.8}
-                    onPress={() => setThemeId(t.id as ThemeId)}
-                    style={[
-                      styles.themeTile,
-                      {
-                        width: tileWidth as any,
-                        backgroundColor: t.colors.background,
-                        borderColor: isSelected ? currentTheme.colors.primary : t.colors.border,
-                        borderWidth: isSelected ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    <View style={styles.themePreviewRow}>
-                      <View style={[styles.colorBlock, { backgroundColor: t.colors.primary }]} />
-                      <View style={[styles.colorBlock, { backgroundColor: t.colors.accent }]} />
-                      <View style={[styles.colorBlock, { backgroundColor: t.colors.sand }]} />
-                    </View>
-                    <Text style={[styles.themeName, { color: t.colors.text, fontWeight: isSelected ? '800' : '600' }]} numberOfLines={1}>
-                      {t.name}
-                    </Text>
-                    {isSelected && (
-                      <View style={[styles.selectedCheck, { backgroundColor: currentTheme.colors.primary }]}>
-                        <Ionicons name="checkmark" size={12} color="#FFFFFF" />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Ambient Motion & Typography */}
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Ambient Motion, Typography & Density
+              Workspace Mode (College / School / Office)
             </Text>
             <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 12 }]}>
-              <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>
-                Ambient Backdrop Style
-              </Text>
               <View style={styles.chipRow}>
-                {(
-                  [
-                    { id: 'drift', label: 'Soft Drift' },
-                    { id: 'waves', label: 'Flowing Waves' },
-                    { id: 'constellation', label: 'Constellation' },
-                    { id: 'static', label: 'Static' },
-                  ] as { id: LiveMotionPreset; label: string }[]
-                ).map((m) => (
+                {([
+                  { id: 'college', label: 'College Student' },
+                  { id: 'school', label: 'School Student' },
+                  { id: 'office', label: 'Office Work' },
+                ] as { id: WorkspaceMode; label: string }[]).map((m) => (
                   <TouchableOpacity
                     key={m.id}
-                    onPress={() => setLiveMotion(m.id)}
+                    onPress={() => updateProfile({ workspaceMode: m.id })}
                     style={[
                       styles.optionChip,
                       {
                         backgroundColor:
-                          liveMotion === m.id
-                            ? currentTheme.colors.primary
-                            : currentTheme.colors.surfaceLight,
+                          workspaceMode === m.id ? currentTheme.colors.primary : currentTheme.colors.surfaceLight,
                       },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.optionChipText,
-                        { color: liveMotion === m.id ? '#FFFFFF' : currentTheme.colors.text },
-                      ]}
-                    >
+                    <Text style={[styles.optionChipText, { color: workspaceMode === m.id ? '#FFFFFF' : currentTheme.colors.text }]}>
                       {m.label}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
-              <View style={styles.chipRow}>
-                {(['compact', 'comfortable', 'relaxed'] as LayoutDensity[]).map((d) => (
-                  <TouchableOpacity
-                    key={d}
-                    onPress={() => setDensity(d)}
-                    style={[
-                      styles.optionChip,
-                      { backgroundColor: density === d ? currentTheme.colors.primary : currentTheme.colors.surfaceLight },
-                    ]}
-                  >
-                    <Text style={[styles.optionChipText, { color: density === d ? '#FFFFFF' : currentTheme.colors.text }]}>
-                      {d.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <TouchableOpacity
+                onPress={() => router.push('/(tabs)/customization' as any)}
+                style={[styles.secBtn, { backgroundColor: `${currentTheme.colors.primary}18`, borderColor: currentTheme.colors.primary, borderWidth: 1, flexDirection: 'row', justifyContent: 'center', gap: 8 }]}
+              >
+                <Ionicons name="color-palette-outline" size={16} color={currentTheme.colors.primary} />
+                <Text style={[styles.secBtnText, { color: currentTheme.colors.primary }]}>
+                  Open Customization Studio (3D Themes & Wallpapers)
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-              <View style={styles.chipRow}>
-                {(['system', 'rounded', 'mono', 'dyslexic'] as FontStyle[]).map((f) => (
-                  <TouchableOpacity
-                    key={f}
-                    onPress={() => setFontStyle(f)}
-                    style={[
-                      styles.optionChip,
-                      { backgroundColor: fontStyle === f ? currentTheme.colors.primary : currentTheme.colors.surfaceLight },
-                    ]}
-                  >
-                    <Text style={[styles.optionChipText, { color: fontStyle === f ? '#FFFFFF' : currentTheme.colors.text }]}>
-                      {f}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
+          {/* WhatsApp Reminder Automation */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
+              WhatsApp Reminder Automation
+            </Text>
+            <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 10 }]}>
+              <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>
+                Enter your WhatsApp number (with country code, e.g. 919876543210) to share daily timetables and reminders in one tap.
+              </Text>
+              <TextInput
+                value={whatsappNumber}
+                onChangeText={setWhatsappNumber}
+                placeholder="e.g. 919876543210"
+                keyboardType="phone-pad"
+                placeholderTextColor={currentTheme.colors.textMuted}
+                style={[styles.input, { color: currentTheme.colors.text, borderColor: currentTheme.colors.border }]}
+              />
               <View style={styles.switchRow}>
-                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Scheduled Auto Dark/Light</Text>
-                <Switch value={autoSwitchEnabled} onValueChange={setAutoSwitchEnabled} />
+                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Auto Daily Digest Prompt</Text>
+                <Switch value={whatsappAuto} onValueChange={setWhatsappAuto} />
               </View>
-
-              <View style={styles.switchRow}>
-                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Subject-Synced App Colors</Text>
-                <Switch value={subjectSyncEnabled} onValueChange={setSubjectSyncEnabled} />
+              <View style={styles.btnRow}>
+                <TouchableOpacity onPress={handleSaveWhatsApp} style={[styles.secBtn, { backgroundColor: currentTheme.colors.primary }]}>
+                  <Text style={styles.smallBtnText}>Save Number</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleSendWhatsAppNow} style={[styles.secBtn, { backgroundColor: '#16A34A', flexDirection: 'row', justifyContent: 'center', gap: 6 }]}>
+                  <Ionicons name="logo-whatsapp" size={15} color="#FFFFFF" />
+                  <Text style={styles.smallBtnText}>Send Schedule Now</Text>
+                </TouchableOpacity>
               </View>
+              {Boolean(whatsappSavedMsg) && (
+                <Text style={[styles.syncMsg, { color: currentTheme.colors.success }]}>{whatsappSavedMsg}</Text>
+              )}
             </View>
           </View>
 
@@ -646,8 +386,6 @@ export default function ProfileScreen() {
           </View>
         </View>
       </ScrollView>
-
-      <CustomThemeModal visible={customThemeVisible} onClose={() => setCustomThemeVisible(false)} />
     </SafeAreaView>
   );
 }

@@ -6,12 +6,14 @@ import {
   StyleSheet,
   TouchableOpacity,
   SafeAreaView,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { differenceInDays } from 'date-fns';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { useFocusStore } from '../../src/stores/useFocusStore';
+import { useMusicStore } from '../../src/stores/useMusicStore';
 import { HourglassSvg } from '../../src/components/focus/HourglassSvg';
 import { AmbientSoundType, soundService } from '../../src/services/soundService';
 
@@ -29,6 +31,8 @@ export default function FocusScreen() {
 
   const [ambientDeskMode, setAmbientDeskMode] = useState(false);
   const [volume, setVolume] = useState<number>(soundService.getAmbientVolume());
+  const [songQuery, setSongQuery] = useState('');
+  const playSong = useMusicStore((s) => s.playSong);
 
   const durationMinutes = Math.round(totalDurationSeconds / 60);
   const activeSubject = subjects.find((s) => s.id === selectedSubjectId);
@@ -242,6 +246,53 @@ export default function FocusScreen() {
             );
           })}
         </ScrollView>
+
+        {/* Custom Favorite Song (YouTube Audio-Only) */}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, marginBottom: 8 }}>
+          <TextInput
+            value={songQuery}
+            onChangeText={setSongQuery}
+            placeholder="Play any favorite song or YouTube link (audio only)..."
+            placeholderTextColor={currentTheme.colors.textMuted}
+            onSubmitEditing={() => {
+              if (!songQuery.trim()) return;
+              soundService.stopAmbient();
+              setSoundscape('none');
+              playSong(songQuery.trim());
+            }}
+            style={{
+              flex: 1,
+              height: 40,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: currentTheme.colors.border,
+              backgroundColor: currentTheme.colors.surface,
+              color: currentTheme.colors.text,
+              paddingHorizontal: 12,
+              fontSize: 13,
+            }}
+          />
+          <TouchableOpacity
+            onPress={() => {
+              if (!songQuery.trim()) return;
+              soundService.stopAmbient();
+              setSoundscape('none');
+              playSong(songQuery.trim());
+            }}
+            style={{
+              paddingHorizontal: 14,
+              height: 40,
+              borderRadius: 8,
+              backgroundColor: currentTheme.colors.primary,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Ionicons name="play" size={14} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Play Audio</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Viva & Exam Countdown Hourglass Cards */}
         {!ambientDeskMode && (

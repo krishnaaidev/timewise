@@ -21,12 +21,15 @@ import { formatDisplayTime, getTodayDateString } from '../../src/utils/time';
 import { EffectiveSlot } from '../../src/types/timetable';
 import { AddSlotModal } from '../../src/components/modals/AddSlotModal';
 import { AddSubjectModal } from '../../src/components/modals/AddSubjectModal';
+import { WorkspaceMode } from '../../src/types/auth';
+import { buildDailyScheduleWhatsAppText, openWhatsAppShare } from '../../src/services/whatsappService';
 
 export default function HomeScreen() {
   const router = useRouter();
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const { colors } = currentTheme;
   const user = useAuthStore((s) => s.user);
+  const updateProfile = useAuthStore((s) => s.updateProfile);
   const gamification = useGamificationStore((s) => s.profile);
   const subjects = useTimetableStore((s) => s.subjects);
   const recurringSlots = useTimetableStore((s) => s.recurringSlots);
@@ -40,6 +43,13 @@ export default function HomeScreen() {
 
   const [addSlotVisible, setAddSlotVisible] = useState(false);
   const [addSubjectVisible, setAddSubjectVisible] = useState(false);
+
+  const workspaceMode: WorkspaceMode = user?.workspaceMode || 'college';
+  const modeLabels = {
+    college: { itemLabel: 'Classes Today', addLabel: 'Add Subject', subjectCount: 'Subjects', examTitle: 'Upcoming Exams & Vivas' },
+    school: { itemLabel: 'Periods Today', addLabel: 'Add Subject', subjectCount: 'Subjects', examTitle: 'Upcoming Tests & Homework' },
+    office: { itemLabel: 'Tasks & Meetings', addLabel: 'Add Project', subjectCount: 'Projects', examTitle: 'Upcoming Deadlines & Reviews' },
+  }[workspaceMode];
 
   const todayStr = getTodayDateString();
   const schedule = getScheduleForDate(todayStr);
@@ -90,6 +100,35 @@ export default function HomeScreen() {
               <Text style={[styles.metaLabel, { color: colors.textMuted }]}>xp</Text>
             </View>
           </View>
+        </View>
+
+        {/* Workspace Mode Switcher: College / School / Office */}
+        <View style={styles.modeSwitcherRow}>
+          {([
+            { id: 'college', label: 'College Student', icon: 'school-outline' },
+            { id: 'school', label: 'School Student', icon: 'book-outline' },
+            { id: 'office', label: 'Office Work', icon: 'briefcase-outline' },
+          ] as { id: WorkspaceMode; label: string; icon: string }[]).map((m) => {
+            const active = workspaceMode === m.id;
+            return (
+              <TouchableOpacity
+                key={m.id}
+                onPress={() => updateProfile({ workspaceMode: m.id })}
+                style={[
+                  styles.modePill,
+                  {
+                    backgroundColor: active ? colors.primary : colors.surface,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons name={m.icon as any} size={14} color={active ? '#FFFFFF' : colors.textSecondary} />
+                <Text style={[styles.modePillText, { color: active ? '#FFFFFF' : colors.text }]}>
+                  {m.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Blank-Slate Setup Guide when user hasn't configured their environment yet */}
@@ -197,7 +236,7 @@ export default function HomeScreen() {
           <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="calendar-clear-outline" size={16} color={colors.primary} />
             <Text style={[styles.overviewVal, { color: colors.text }]}>{totalSlots}</Text>
-            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Classes Today</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>{modeLabels.itemLabel}</Text>
           </View>
           <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="checkmark-done-outline" size={16} color={colors.success} />
@@ -212,7 +251,7 @@ export default function HomeScreen() {
           <View style={[styles.overviewCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="library-outline" size={16} color={colors.accent} />
             <Text style={[styles.overviewVal, { color: colors.text }]}>{subjects.length}</Text>
-            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>Subjects</Text>
+            <Text style={[styles.overviewLbl, { color: colors.textMuted }]}>{modeLabels.subjectCount}</Text>
           </View>
         </View>
 
@@ -224,7 +263,7 @@ export default function HomeScreen() {
             style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
           >
             <Ionicons name="book-outline" size={18} color={colors.text} />
-            <Text style={[styles.actionBtnText, { color: colors.text }]}>Add Subject</Text>
+            <Text style={[styles.actionBtnText, { color: colors.text }]}>{modeLabels.addLabel}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -247,11 +286,20 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             activeOpacity={0.75}
-            onPress={() => router.push('/(tabs)/focus')}
-            style={[styles.actionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => {
+              const msg = buildDailyScheduleWhatsAppText(
+                user?.fullName || 'Student',
+                workspaceMode,
+                todayStr,
+                schedule.slots,
+                subjects
+              );
+              openWhatsAppShare(user?.whatsappNumber, msg);
+            }}
+            style={[styles.actionBtn, { backgroundColor: '#16A34A18', borderColor: '#16A34A55' }]}
           >
-            <Ionicons name="hourglass-outline" size={18} color={colors.primary} />
-            <Text style={[styles.actionBtnText, { color: colors.text }]}>Focus</Text>
+            <Ionicons name="logo-whatsapp" size={18} color="#16A34A" />
+            <Text style={[styles.actionBtnText, { color: '#16A34A' }]}>WhatsApp Share</Text>
           </TouchableOpacity>
         </View>
 
@@ -321,7 +369,7 @@ export default function HomeScreen() {
         {exams.length > 0 && (
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Upcoming Exams & Vivas</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>{modeLabels.examTitle}</Text>
               <TouchableOpacity onPress={() => router.push('/(tabs)/focus')}>
                 <Text style={[styles.sectionLink, { color: colors.primary }]}>View All →</Text>
               </TouchableOpacity>
@@ -377,6 +425,9 @@ const styles = StyleSheet.create({
   metaPill: { flexDirection: 'row', alignItems: 'baseline', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1 },
   metaValue: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   metaLabel: { fontSize: 11 },
+  modeSwitcherRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, marginTop: 14, gap: 8 },
+  modePill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
+  modePillText: { fontSize: 12, fontWeight: '600' },
   setupCard: { marginHorizontal: 18, marginTop: 18, padding: 18, borderRadius: 8, borderWidth: 1 },
   setupEyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 0.9 },
   setupTitle: { fontSize: 19, fontWeight: '700', letterSpacing: -0.4, marginTop: 4 },

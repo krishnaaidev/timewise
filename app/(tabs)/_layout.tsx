@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, ScrollView } from 'react-native';
 import { Tabs, useRouter, usePathname } from 'expo-router';
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
+import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { useResponsive } from '../../src/utils/responsive';
 import { MiniHourglass } from '../../src/components/focus/MiniHourglass';
 import { CommandPaletteModal } from '../../src/components/modals/CommandPaletteModal';
+import { AddSubjectModal } from '../../src/components/modals/AddSubjectModal';
+import { YouTubeAudioPlayer } from '../../src/components/common/YouTubeAudioPlayer';
+import { WakeWordListener } from '../../src/components/common/WakeWordListener';
+import { Subject } from '../../src/types/timetable';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -15,10 +20,15 @@ export default function TabsLayout() {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const t = useLanguageStore((s) => s.t);
   const isRTL = useLanguageStore((s) => s.isRTL);
+  const subjects = useTimetableStore((s) => s.subjects);
+  const deleteSubject = useTimetableStore((s) => s.deleteSubject);
   const { isDesktop, isTablet } = useResponsive();
   const { colors } = currentTheme;
 
   const [paletteVisible, setPaletteVisible] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [subjectModalVisible, setSubjectModalVisible] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
 
   // Global Ctrl+K / Cmd+K Command Palette Shortcut (#70, #71)
   useEffect(() => {
@@ -41,6 +51,7 @@ export default function TabsLayout() {
     { name: 'focus', route: '/(tabs)/focus', title: t.hourglass, icon: 'hourglass' },
     { name: 'assistant', route: '/(tabs)/assistant', title: t.aiAssistant, icon: 'sparkles' },
     { name: 'insights', route: '/(tabs)/insights', title: t.insights, icon: 'bar-chart' },
+    { name: 'customization', route: '/(tabs)/customization', title: 'Customize', icon: 'color-palette' },
     { name: 'profile', route: '/(tabs)/profile', title: t.profile, icon: 'person' },
   ];
 
@@ -54,14 +65,23 @@ export default function TabsLayout() {
         },
       ]}
     >
-      {/* Desktop / Tablet Navigation Sidebar (#66, #67) */}
-      {showSidebar && (
+      {/* Desktop / Tablet Navigation Sidebar (Collapsible) */}
+      {showSidebar && !sidebarCollapsed && (
         <View style={[styles.sidebar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.brandRow}>
-            <View style={[styles.brandIcon, { backgroundColor: colors.primary }]}>
-              <Ionicons name="hourglass" size={18} color="#FFFFFF" />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={[styles.brandIcon, { backgroundColor: colors.primary }]}>
+                <Ionicons name="hourglass" size={18} color="#FFFFFF" />
+              </View>
+              <Text style={[styles.brandName, { color: colors.text }]}>TimeWise</Text>
             </View>
-            <Text style={[styles.brandName, { color: colors.text }]}>TimeWise</Text>
+            <TouchableOpacity
+              onPress={() => setSidebarCollapsed(true)}
+              style={[styles.collapseBtn, { backgroundColor: colors.surfaceLight, borderColor: colors.border }]}
+              accessibilityLabel="Close sidebar"
+            >
+              <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={15} color={colors.textSecondary} />
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
@@ -72,46 +92,126 @@ export default function TabsLayout() {
             <Text style={[styles.cmdText, { color: colors.textSecondary }]}>Search (Ctrl+K)</Text>
           </TouchableOpacity>
 
-          <View style={styles.navList}>
-            {navItems.map((item) => {
-              const active =
-                item.name === 'index'
-                  ? pathname === '/' || pathname === '/index'
-                  : pathname.includes(item.name);
-              return (
-                <TouchableOpacity
-                  key={item.name}
-                  onPress={() => router.push(item.route as any)}
-                  style={[
-                    styles.navItem,
-                    active && { backgroundColor: `${colors.primary}20` },
-                  ]}
-                >
-                  <Ionicons
-                    name={(active ? item.icon : `${item.icon}-outline`) as any}
-                    size={19}
-                    color={active ? colors.primary : colors.textSecondary}
-                  />
-                  <Text
+          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+            <View style={styles.navList}>
+              {navItems.map((item) => {
+                const active =
+                  item.name === 'index'
+                    ? pathname === '/' || pathname === '/index'
+                    : pathname.includes(item.name);
+                return (
+                  <TouchableOpacity
+                    key={item.name}
+                    onPress={() => router.push(item.route as any)}
                     style={[
-                      styles.navLabel,
-                      {
-                        color: active ? colors.primary : colors.textSecondary,
-                        fontWeight: active ? '800' : '600',
-                      },
+                      styles.navItem,
+                      active && { backgroundColor: `${colors.primary}20` },
                     ]}
                   >
-                    {item.title}
-                  </Text>
+                    <Ionicons
+                      name={(active ? item.icon : `${item.icon}-outline`) as any}
+                      size={19}
+                      color={active ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        {
+                          color: active ? colors.primary : colors.textSecondary,
+                          fontWeight: active ? '800' : '600',
+                        },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Navbar All Subjects List (Add / Edit / Delete) */}
+            <View style={[styles.subjectSection, { borderTopColor: colors.border }]}>
+              <View style={styles.subjectSectionHeader}>
+                <Text style={[styles.subjectSectionTitle, { color: colors.textMuted }]}>
+                  SUBJECTS ({subjects.length})
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    setEditingSubject(null);
+                    setSubjectModalVisible(true);
+                  }}
+                  style={[styles.subjectAddBtn, { backgroundColor: `${colors.primary}20` }]}
+                >
+                  <Ionicons name="add" size={14} color={colors.primary} />
                 </TouchableOpacity>
-              );
-            })}
-          </View>
+              </View>
+
+              {subjects.length === 0 ? (
+                <Text style={{ fontSize: 11, color: colors.textMuted, paddingVertical: 6 }}>
+                  No subjects yet. Tap + to add.
+                </Text>
+              ) : (
+                <View style={{ gap: 4 }}>
+                  {subjects.map((sub) => (
+                    <View
+                      key={sub.id}
+                      style={[styles.subjectRow, { backgroundColor: colors.background, borderColor: colors.border }]}
+                    >
+                      <TouchableOpacity
+                        style={styles.subjectInfo}
+                        onPress={() => {
+                          setEditingSubject(sub);
+                          setSubjectModalVisible(true);
+                        }}
+                      >
+                        <View style={[styles.subjectDot, { backgroundColor: sub.color }]} />
+                        <Text style={[styles.subjectName, { color: colors.text }]} numberOfLines={1}>
+                          {sub.shortCode} · {sub.name}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={styles.subjectActions}>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setEditingSubject(sub);
+                            setSubjectModalVisible(true);
+                          }}
+                          style={styles.subjectActionIcon}
+                        >
+                          <Ionicons name="create-outline" size={13} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => deleteSubject(sub.id)}
+                          style={styles.subjectActionIcon}
+                        >
+                          <Ionicons name="trash-outline" size={13} color={colors.error} />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          </ScrollView>
         </View>
       )}
 
       {/* Main Content + Persistent Mini Hourglass */}
       <View style={styles.mainArea}>
+        {showSidebar && sidebarCollapsed && (
+          <TouchableOpacity
+            onPress={() => setSidebarCollapsed(false)}
+            style={[
+              styles.openSidebarBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+            ]}
+            accessibilityLabel="Open sidebar"
+          >
+            <Ionicons name="menu-outline" size={18} color={colors.text} />
+          </TouchableOpacity>
+        )}
         <View style={{ flex: 1, backgroundColor: 'transparent' }}>
           <ThemeProvider
             value={{
@@ -195,6 +295,15 @@ export default function TabsLayout() {
               }}
             />
             <Tabs.Screen
+              name="customization"
+              options={{
+                title: 'Customize',
+                tabBarIcon: ({ color, focused }) => (
+                  <Ionicons name={focused ? 'color-palette' : 'color-palette-outline'} size={20} color={color} />
+                ),
+              }}
+            />
+            <Tabs.Screen
               name="profile"
               options={{
                 title: t.profile,
@@ -208,11 +317,22 @@ export default function TabsLayout() {
         </View>
 
         <MiniHourglass />
+        <YouTubeAudioPlayer />
+        <WakeWordListener />
       </View>
 
       <CommandPaletteModal
         visible={paletteVisible}
         onClose={() => setPaletteVisible(false)}
+      />
+
+      <AddSubjectModal
+        visible={subjectModalVisible}
+        editingSubject={editingSubject}
+        onClose={() => {
+          setSubjectModalVisible(false);
+          setEditingSubject(null);
+        }}
       />
     </View>
   );
@@ -221,15 +341,92 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   sidebar: {
-    width: 220,
+    width: 235,
     borderRightWidth: 1,
     padding: 16,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
     marginBottom: 16,
+  },
+  collapseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  openSidebarBtn: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    zIndex: 50,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subjectSection: {
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
+  subjectSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  subjectSectionTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  subjectAddBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subjectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  subjectInfo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginRight: 4,
+  },
+  subjectDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  subjectName: {
+    fontSize: 11,
+    fontWeight: '600',
+    flex: 1,
+  },
+  subjectActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  subjectActionIcon: {
+    padding: 3,
   },
   brandIcon: {
     width: 32,
