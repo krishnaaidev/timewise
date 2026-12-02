@@ -3,6 +3,7 @@ import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from '
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { create } from 'zustand';
 import { useThemeStore } from '../../stores/useThemeStore';
+import { SpiderMan3DCanvas } from './SpiderMan3DCanvas';
 
 interface SpiderState {
   isPaused: boolean;
@@ -232,11 +233,11 @@ export const LiveThemeBackdrop: React.FC = () => {
         </Animated.View>
       )}
 
-      {/* 3B. SPIDER-MAN NYC: Apartments + Corner Webs + Red Spider Swinging Building-to-Building */}
+      {/* 3B. SPIDER-MAN NYC: 3D Extruded Parallax Skyline + Realistic Two-Handed Building-Attached Web Swing */}
       {liveMotion === 'spiderman' && (
         <>
           {/* Corner Spiderwebs */}
-          <View style={styles.webCornerTopLeft}>
+          <View style={styles.webCornerTopLeft} pointerEvents="none">
             <Svg width="190" height="190" viewBox="0 0 120 120">
               <Line x1="0" y1="0" x2="110" y2="22" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
               <Line x1="0" y1="0" x2="92" y2="62" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.32" />
@@ -248,7 +249,7 @@ export const LiveThemeBackdrop: React.FC = () => {
             </Svg>
           </View>
 
-          <View style={styles.webCornerTopRight}>
+          <View style={styles.webCornerTopRight} pointerEvents="none">
             <Svg width="180" height="180" viewBox="0 0 120 120">
               <Line x1="120" y1="0" x2="10" y2="25" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.28" />
               <Line x1="120" y1="0" x2="32" y2="68" stroke="#E2E8F0" strokeWidth="1.2" strokeOpacity="0.28" />
@@ -257,6 +258,11 @@ export const LiveThemeBackdrop: React.FC = () => {
               <Path d="M52,16 Q64,46 82,58 Q96,66 110,72" fill="none" stroke="#E2E8F0" strokeWidth="1.1" strokeOpacity="0.24" />
             </Svg>
           </View>
+
+          {Platform.OS === 'web' ? (
+            <SpiderMan3DCanvas />
+          ) : (
+            <>
 
           {/* 3D Far Skyline Layer (Atmospheric Depth) */}
           <Animated.View
@@ -346,6 +352,8 @@ export const LiveThemeBackdrop: React.FC = () => {
               </Svg>
             ))}
           </Animated.View>
+            </>
+          )}
         </>
       )}
 
@@ -674,7 +682,7 @@ export const InteractiveSpiderOverlay: React.FC = () => {
     return () => loop.stop();
   }, [liveMotion, isPaused]);
 
-  if (liveMotion !== 'spiderman') return null;
+  if (liveMotion !== 'spiderman' || Platform.OS === 'web') return null;
 
   // True pendulum swing around the top tip of the rope (anchored to the building!)
   // True pendulum swing + 3D banking around the top anchor on the building
@@ -796,7 +804,6 @@ export const InteractiveSpiderOverlay: React.FC = () => {
                 left: 58,
                 width: 108,
                 height: 242,
-                ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
               }}
             />
           )}
@@ -810,7 +817,6 @@ export const InteractiveSpiderOverlay: React.FC = () => {
               left: 60,
               width: 100,
               height: 120,
-              ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
             }}
           />
         </View>
