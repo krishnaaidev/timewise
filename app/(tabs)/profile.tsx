@@ -9,6 +9,7 @@ import {
   TextInput,
   Switch,
   Platform,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -371,6 +372,57 @@ export default function ProfileScreen() {
               {Boolean(syncMessage) && (
                 <Text style={[styles.syncMsg, { color: currentTheme.colors.success }]}>{syncMessage}</Text>
               )}
+            </View>
+          </View>
+
+          {/* Developer & Website Version */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
+              Developer & Website Info
+            </Text>
+            <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 8 }]}>
+              <View style={styles.switchRow}>
+                <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>Developer</Text>
+                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Suman Krishna</Text>
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>Website Version</Text>
+                <Text style={[styles.settingTitle, { color: currentTheme.colors.primary }]}>v0.1.0</Text>
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>GitHub</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    const url = 'https://github.com/krishnaaidev/timewise';
+                    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                      window.open(url, '_blank', 'noopener,noreferrer');
+                    } else {
+                      Linking.openURL(url);
+                    }
+                  }}
+                >
+                  <Text style={[styles.settingTitle, { color: currentTheme.colors.primary }]}>
+                    krishnaaidev/timewise →
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={[styles.settingDesc, { color: currentTheme.colors.textSecondary }]}>Live App</Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    const url = 'https://timewise-amber.vercel.app/';
+                    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                      window.open(url, '_blank', 'noopener,noreferrer');
+                    } else {
+                      Linking.openURL(url);
+                    }
+                  }}
+                >
+                  <Text style={[styles.settingTitle, { color: currentTheme.colors.primary }]}>
+                    timewise-amber.vercel.app →
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 

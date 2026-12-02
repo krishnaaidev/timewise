@@ -323,6 +323,13 @@ export default function TabsLayout() {
         <MiniHourglass />
         <YouTubeAudioPlayer />
         <WakeWordListener />
+
+        {/* Global Footer */}
+        <View style={[styles.footerBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+            Made with ❤️ by Suman Krishna · TimeWise v0.1.0
+          </Text>
+        </View>
       </View>
 
       <CommandPaletteModal
@@ -474,5 +481,16 @@ const styles = StyleSheet.create({
   },
   mainArea: {
     flex: 1,
+  },
+  footerBar: {
+    borderTopWidth: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
 });
