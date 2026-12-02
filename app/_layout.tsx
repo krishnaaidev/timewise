@@ -52,14 +52,7 @@ export default function RootLayout() {
     document.body.style.backgroundColor = effectiveTheme.colors.background;
     document.body.style.color = effectiveTheme.colors.text;
 
-    const fontMap: Record<string, string> = {
-      system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      rounded: '"Avenir Next", "Nunito", "Trebuchet MS", system-ui, sans-serif',
-      mono: '"JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace',
-      serif: 'Georgia, "Times New Roman", serif',
-      dyslexic: '"OpenDyslexic", "Comic Sans MS", Verdana, sans-serif',
-    };
-    const resolvedFont = effectiveTheme.fontFamily || fontMap[effectiveFontStyle] || fontMap.system;
+    const resolvedFont = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
     let styleEl = document.getElementById('timewise-theme-font') as HTMLStyleElement | null;
     if (!styleEl) {
@@ -75,7 +68,7 @@ export default function RootLayout() {
         font-family: ${resolvedFont};
       }
     `;
-  }, [effectiveTheme, effectiveFontStyle]);
+  }, [effectiveTheme]);
 
   useEffect(() => {
     if (!isInitialized) return;

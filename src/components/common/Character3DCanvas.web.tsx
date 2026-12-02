@@ -235,16 +235,113 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         ctx.restore();
       }
 
-      // 2. DORAEMON WORLD — Nobita's Japanese House + Puffy Clouds + Flying Doraemon
+      // 2. DORAEMON WORLD — 3D Japanese Neighborhood + All Characters Using Different Gadgets
       else if (active === 'doraemon') {
-        // Nobita's 2-Story Japanese Houses
-        const scroll = (time * 35) % 380;
+        // 3D Japanese Houses
+        const scroll = (time * 30) % 380;
         for (let i = -1; i < Math.ceil(W / 320) + 2; i++) {
           const hx = i * 360 - scroll;
-          drawCartoonHouse(hx + 20, H - 220, 145, 220, '#FFFBEB', '#E2E8F0', '#0284C7', '#FEF08A', false);
+          drawCartoonHouse(hx + 20, H - 235, 145, 195, '#FFFBEB', '#E2E8F0', '#0284C7', '#FEF08A', false);
         }
+
+        // 3D Neighborhood Road
+        const roadGrad = ctx.createLinearGradient(0, H - 46, 0, H);
+        roadGrad.addColorStop(0, '#475569');
+        roadGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, H - 46, W, 46);
+
+        // 2A. Pink 3D Anywhere Door (Dokodemo Door) + Nobita stepping through
+        const doorX = W * 0.24;
+        const doorY = H - 46;
+        draw3DBox(doorX - 20, doorY - 68, 40, 68, 10, '#F472B6', '#DB2777', '#9D174D');
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(doorX - 13, doorY - 60, 26, 56);
+        // Nobita (yellow shirt, blue shorts, glasses)
+        const nobitaX = doorX + 26 + Math.sin(time * 1.8) * 14;
+        ctx.save();
+        ctx.translate(nobitaX, doorY - 26);
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(-8, -6, 16, 18);
+        ctx.fillStyle = '#1D4ED8';
+        ctx.fillRect(-8, 12, 16, 8);
+        ctx.fillStyle = '#FDE68A';
+        ctx.beginPath();
+        ctx.arc(0, -16, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-4, -16, 3.5, 0, Math.PI * 2);
+        ctx.arc(4, -16, 3.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2B. Shizuka on the left using the Small Light / Pass Loop
+        const shizX = W * 0.42 + Math.sin(time * 1.5) * 12;
+        ctx.save();
+        ctx.translate(shizX, doorY - 26);
+        ctx.fillStyle = '#F472B6';
+        ctx.beginPath();
+        ctx.moveTo(-7, -6);
+        ctx.lineTo(7, -6);
+        ctx.lineTo(14, 18);
+        ctx.lineTo(-14, 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FED7AA';
+        ctx.beginPath();
+        ctx.arc(0, -16, 9, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing Small Light beam
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(10, -2);
+        ctx.lineTo(36, -12);
+        ctx.lineTo(36, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 2C. Gian (orange shirt + Memory Bread) & Suneo (cyan shirt + RC/Air Cannon)
+        const gianX = W * 0.68 + Math.cos(time * 1.3) * 14;
+        ctx.save();
+        ctx.translate(gianX, doorY - 30);
+        ctx.fillStyle = '#EA580C';
+        ctx.fillRect(-12, -8, 24, 22);
+        ctx.fillStyle = '#92400E';
+        ctx.fillRect(-12, 14, 24, 10);
+        ctx.fillStyle = '#FDBA74';
+        ctx.beginPath();
+        ctx.arc(0, -18, 11, 0, Math.PI * 2);
+        ctx.fill();
+        // Memory Bread in hand
+        ctx.fillStyle = '#FEF3C7';
+        ctx.strokeStyle = '#B45309';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(14, -6, 12, 14);
+        ctx.strokeRect(14, -6, 12, 14);
+        ctx.restore();
+
+        const suneoX = W * 0.78 + Math.sin(time * 1.6) * 12;
+        ctx.save();
+        ctx.translate(suneoX, doorY - 25);
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(-8, -6, 16, 18);
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(-8, 12, 16, 8);
+        ctx.fillStyle = '#FED7AA';
+        ctx.beginPath();
+        ctx.arc(0, -15, 9, 0, Math.PI * 2);
+        ctx.fill();
+        // Air Cannon on arm
+        ctx.fillStyle = '#CBD5E1';
+        ctx.fillRect(-20, -4, 14, 8);
+        ctx.restore();
+
+        // 2D. Doraemon flying overhead with Bamboo Copter
         const dx = cxBase + Math.sin(time * 1.1) * 170;
-        const dy = H * 0.52 + Math.sin(time * 2.2) * 34;
+        const dy = H * 0.44 + Math.sin(time * 2.2) * 28;
         charPosRef.current = { x: dx, y: dy };
 
         ctx.save();
@@ -292,57 +389,166 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         ctx.restore();
       }
 
-      // 3. SHINCHAN VIBES — Nohara House + Bouncing Shinchan
+      // 3. SHINCHAN VIBES — Shinchan Sitting & Thinking on Building 1, Shiro on Building 2, Friends on 3D Road
       else if (active === 'sinchan') {
-        const scroll = (time * 40) % 360;
-        for (let i = -1; i < Math.ceil(W / 300) + 2; i++) {
-          const hx = i * 340 - scroll;
-          drawCartoonHouse(hx + 20, H - 210, 140, 210, '#FEF3C7', '#FDE68A', '#EF4444', '#BAE6FD', false);
-        }
-        const sx = cxBase + Math.sin(time * 1.4) * 160;
-        const sy = H - 120 - Math.abs(Math.sin(time * 4.5)) * 75;
-        charPosRef.current = { x: sx, y: sy };
+        // 3D Road at bottom
+        const roadGrad = ctx.createLinearGradient(0, H - 52, 0, H);
+        roadGrad.addColorStop(0, '#475569');
+        roadGrad.addColorStop(1, '#1E293B');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, H - 52, W, 52);
+        ctx.strokeStyle = '#FDE047';
+        ctx.setLineDash([18, 14]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, H - 26);
+        ctx.lineTo(W, H - 26);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
+        // Building 1 (Left) — Shinchan sitting & thinking on the roof
+        const b1X = W * 0.24 - 75;
+        const b1H = 195;
+        const b1Y = H - 52 - b1H;
+        draw3DBox(b1X, b1Y, 150, b1H, 28, '#FEF3C7', '#FDE68A', '#F59E0B');
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(b1X - 6, b1Y - 10, 162, 12);
+        ctx.fillStyle = '#BAE6FD';
+        ctx.fillRect(b1X + 24, b1Y + 34, 34, 42);
+        ctx.fillRect(b1X + 90, b1Y + 34, 34, 42);
+
+        // Shinchan sitting on Building 1 roof
+        const sx = b1X + 75;
+        const sy = b1Y - 26;
+        charPosRef.current = { x: sx, y: sy };
         ctx.save();
         ctx.translate(sx, sy);
-        ctx.fillStyle = '#EF4444';
-        ctx.fillRect(-13, -6, 26, 22);
+        // Dangling legs
+        ctx.fillStyle = '#FDBA74';
+        ctx.fillRect(-10, 12, 6, 14);
+        ctx.fillRect(4, 12, 6, 14);
+        // Yellow shorts + Red shirt
         ctx.fillStyle = '#FBBF24';
-        ctx.fillRect(-13, 16, 26, 12);
+        ctx.fillRect(-12, 4, 24, 10);
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(-12, -12, 24, 16);
+        // Head tilted thoughtfully
         ctx.fillStyle = '#FDBA74';
         ctx.beginPath();
-        ctx.arc(0, -20, 15, 0, Math.PI * 2);
+        ctx.arc(0, -24, 14, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#18181B';
         ctx.beginPath();
-        ctx.arc(0, -28, 12, Math.PI, 0);
+        ctx.arc(0, -31, 11, Math.PI, 0);
         ctx.fill();
-        ctx.lineWidth = 3.2;
+        // Iconic thick eyebrows
         ctx.strokeStyle = '#18181B';
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(-9, -24);
-        ctx.lineTo(-3, -25);
-        ctx.moveTo(3, -25);
-        ctx.lineTo(9, -24);
+        ctx.moveTo(-8, -28);
+        ctx.lineTo(-2, -29);
+        ctx.moveTo(2, -29);
+        ctx.lineTo(8, -28);
         ctx.stroke();
+        // Floating Thinking Bubble
+        const bob = Math.sin(time * 2.5) * 4;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(22, -46 + bob, 4, 0, Math.PI * 2);
+        ctx.arc(32, -58 + bob, 6, 0, Math.PI * 2);
+        ctx.arc(48, -72 + bob, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#EF4444';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillText('?', 44, -67 + bob);
         ctx.restore();
+
+        // Building 2 (Right) — Shiro (his pet dog) sitting on the roof
+        const b2X = W * 0.72 - 70;
+        const b2H = 165;
+        const b2Y = H - 52 - b2H;
+        draw3DBox(b2X, b2Y, 140, b2H, 26, '#E0F2FE', '#BAE6FD', '#0284C7');
+        ctx.fillStyle = '#2563EB';
+        ctx.fillRect(b2X - 6, b2Y - 10, 152, 12);
+
+        // Shiro sitting on Building 2 roof
+        const shiroX = b2X + 70;
+        const shiroY = b2Y - 22;
+        ctx.save();
+        ctx.translate(shiroX, shiroY);
+        // Fluffy white body & head
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 14, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-4, -8, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Wagging tail
+        ctx.beginPath();
+        ctx.arc(14, 2 + Math.sin(time * 10) * 3, 5, 0, Math.PI * 2);
+        ctx.fill();
+        // Blue collar & eyes
+        ctx.fillStyle = '#3B82F6';
+        ctx.fillRect(-10, -1, 12, 3);
+        ctx.fillStyle = '#18181B';
+        ctx.beginPath();
+        ctx.arc(-8, -9, 1.8, 0, Math.PI * 2);
+        ctx.arc(-2, -9, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Friends on the 3D Road below (Kazama, Nene, Masao, Bo-chan)
+        const friends = [
+          { offset: 0, shirt: '#2563EB', hair: '#1E293B' },   // Kazama
+          { offset: 52, shirt: '#EC4899', hair: '#78350F' },  // Nene
+          { offset: 104, shirt: '#16A34A', hair: '#64748B' }, // Masao
+          { offset: 156, shirt: '#EAB308', hair: '#18181B' }, // Bo-chan
+        ];
+        const walkBase = ((time * 42) % (W + 240)) - 180;
+        friends.forEach((f, idx) => {
+          const fx = walkBase + f.offset;
+          const fy = H - 36 + Math.abs(Math.sin(time * 6 + idx)) * -4;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.fillStyle = f.shirt;
+          ctx.fillRect(-8, -6, 16, 16);
+          ctx.fillStyle = '#1E293B';
+          ctx.fillRect(-8, 10, 16, 6);
+          ctx.fillStyle = '#FDBA74';
+          ctx.beginPath();
+          ctx.arc(0, -15, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = f.hair;
+          ctx.beginPath();
+          ctx.arc(0, -19, 8, Math.PI, 0);
+          ctx.fill();
+          ctx.restore();
+        });
       }
 
-      // 4. BARBIE DREAM — Malibu Pink Dreamhouse Mansion + Palm Trees + Barbie
+      // 4. BARBIE DREAM — 3D Malibu Pink Dreamhouse + Pink Patio Ground + Walking Barbie (On Ground)
       else if (active === 'barbie') {
         const scroll = (time * 32) % 380;
         for (let i = -1; i < Math.ceil(W / 320) + 2; i++) {
           const hx = i * 360 - scroll;
-          draw3DBox(hx + 20, H - 260, 155, 260, 26, '#FCE7F3', '#FBCFE8', '#F472B6');
-          // Pink Balcony + Heart Arch
+          draw3DBox(hx + 20, H - 270, 155, 230, 26, '#FCE7F3', '#FBCFE8', '#F472B6');
           ctx.fillStyle = '#DB2777';
-          ctx.fillRect(hx + 12, H - 165, 170, 10);
+          ctx.fillRect(hx + 12, H - 185, 170, 10);
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(hx + 40, H - 235, 36, 52);
-          ctx.fillRect(hx + 105, H - 235, 36, 52);
+          ctx.fillRect(hx + 40, H - 245, 36, 48);
+          ctx.fillRect(hx + 105, H - 245, 36, 48);
         }
+
+        // 3D Pink Runway / Patio Ground
+        const patioGrad = ctx.createLinearGradient(0, H - 44, 0, H);
+        patioGrad.addColorStop(0, '#F472B6');
+        patioGrad.addColorStop(1, '#BE185D');
+        ctx.fillStyle = patioGrad;
+        ctx.fillRect(0, H - 44, W, 44);
+
         const bx = cxBase + Math.sin(time * 1.1) * 150;
-        const by = H * 0.56 + Math.cos(time * 2.0) * 26;
+        const by = H - 78 + Math.abs(Math.sin(time * 4)) * -4;
         charPosRef.current = { x: bx, y: by };
 
         ctx.save();
@@ -354,8 +560,8 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         ctx.beginPath();
         ctx.moveTo(-10, -10);
         ctx.lineTo(10, -10);
-        ctx.lineTo(22, 36);
-        ctx.lineTo(-22, 36);
+        ctx.lineTo(22, 34);
+        ctx.lineTo(-22, 34);
         ctx.closePath();
         ctx.fill();
         ctx.fillStyle = '#FACC15';
@@ -369,26 +575,73 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         ctx.restore();
       }
 
-      // 5. MARVEL HEROES — 3D Stark/Avengers Tower + Flying Iron Man
+      // 5. MARVEL HEROES — 3D Stark/Avengers Tower, Iron Man, Cap's Shield & Thor's Lightning
       else if (active === 'marvel') {
-        const scroll = (time * 50) % 360;
+        const scroll = (time * 46) % 380;
         for (let i = -1; i < Math.ceil(W / 280) + 2; i++) {
           const tx = i * 320 - scroll;
-          draw3DBox(tx + 30, H - 340, 110, 340, 28, '#2D1426', '#120A12', '#170812');
-          // Stark Tower Slanted Wing + Glowing 'A'
+          draw3DBox(tx + 30, H - 340, 114, 340, 28, '#2D1426', '#120A12', '#170812');
+          // Glowing Arc Reactor & Avengers Spire
           ctx.fillStyle = '#38BDF8';
           ctx.beginPath();
-          ctx.arc(tx + 85, H - 280, 16, 0, Math.PI * 2);
+          ctx.arc(tx + 87, H - 280, 18, 0, Math.PI * 2);
           ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 16px system-ui, sans-serif';
+          ctx.fillText('A', tx + 81, H - 274);
         }
+
+        // Captain America's Spinning 3D Vibranium Shield
+        const shieldX = cxBase - 140 + Math.cos(time * 1.6) * 90;
+        const shieldY = H * 0.42 + Math.sin(time * 2.2) * 24;
+        ctx.save();
+        ctx.translate(shieldX, shieldY);
+        ctx.rotate(time * 6);
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#2563EB';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Thor's Mjolnir + Lightning Crackle
+        const thorX = cxBase + 165 + Math.sin(time * 1.4) * 50;
+        const thorY = H * 0.36 + Math.cos(time * 2.5) * 20;
+        ctx.save();
+        ctx.translate(thorX, thorY);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-14, -18 + Math.sin(time * 20) * 6);
+        ctx.lineTo(8, -30);
+        ctx.stroke();
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillRect(-12, -8, 24, 14);
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(-2, 6, 4, 16);
+        ctx.restore();
+
+        // Iron Man Flying with Repulsor Beams
         const ix = cxBase + Math.sin(time * 1.3) * 170;
-        const iy = H * 0.54 + Math.cos(time * 2.1) * 45;
+        const iy = H * 0.56 + Math.cos(time * 2.1) * 38;
         charPosRef.current = { x: ix, y: iy };
 
         ctx.save();
         ctx.translate(ix, iy);
-        ctx.rotate(Math.cos(time * 1.3) * 0.28);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+        ctx.rotate(Math.cos(time * 1.3) * 0.25);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(-14, 34);
@@ -504,9 +757,9 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
         });
         ctx.restore();
 
-        // Twirling Cinderella
+        // Twirling Cinderella on the cobblestone ground (not flying)
         const cx = cxBase + Math.sin(time * 0.9) * 140;
-        const cy = H * 0.62 + Math.sin(time * 2.4) * 16;
+        const cy = H - 72 + Math.abs(Math.sin(time * 3.5)) * -4;
         charPosRef.current = { x: cx, y: cy };
         const skirtFlare = Math.sin(time * 4) * 5;
 
@@ -693,23 +946,9 @@ export const Character3DCanvas: React.FC<Character3DCanvasProps> = ({ preset }) 
           ctx.globalAlpha = 1;
         }
 
-        // Flying Ravens
-        for (let r = 0; r < 5; r++) {
-          const rx = ((W + 160) - ((time * (48 + r * 9) + r * 220) % (W + 220)));
-          const ry = H * (0.2 + r * 0.08) + Math.sin(time * 3 + r) * 10;
-          const flap = Math.sin(time * 10 + r * 2) * 7;
-          ctx.strokeStyle = '#18181B';
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(rx - 14, ry + flap);
-          ctx.quadraticCurveTo(rx - 6, ry - 6, rx, ry);
-          ctx.quadraticCurveTo(rx + 6, ry - 6, rx + 14, ry + flap);
-          ctx.stroke();
-        }
-
-        // Wednesday Addams + Thing
+        // Wednesday Addams + Thing on courtyard ground (no animals)
         const cx = cxBase + Math.sin(time * 0.95) * 145;
-        const cy = H * 0.65 + Math.abs(Math.sin(time * 3.5)) * -6;
+        const cy = H - 66 + Math.abs(Math.sin(time * 3.5)) * -4;
         charPosRef.current = { x: cx, y: cy };
 
         ctx.save();

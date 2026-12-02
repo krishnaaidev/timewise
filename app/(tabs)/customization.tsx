@@ -7,13 +7,12 @@ import {
   TouchableOpacity,
   SafeAreaView,
   TextInput,
-  Switch,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CHARACTER_LIVE_THEMES, useThemeStore } from '../../src/stores/useThemeStore';
 import { THEMES } from '../../src/constants/Colors';
-import { FontStyle, LayoutDensity, LiveMotionPreset, ThemeId } from '../../src/types/theme';
+import { ThemeId } from '../../src/types/theme';
 import { CustomThemeModal } from '../../src/components/modals/CustomThemeModal';
 import { CharacterThemeBadge } from '../../src/components/common/CharacterThemeBadge';
 import { useResponsive } from '../../src/utils/responsive';
@@ -23,19 +22,11 @@ export default function CustomizationScreen() {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const themeId = useThemeStore((s) => s.themeId);
   const setThemeId = useThemeStore((s) => s.setThemeId);
-  const density = useThemeStore((s) => s.density);
-  const setDensity = useThemeStore((s) => s.setDensity);
-  const fontStyle = useThemeStore((s) => s.fontStyle);
-  const setFontStyle = useThemeStore((s) => s.setFontStyle);
   const liveMotion = useThemeStore((s) => s.liveMotion);
   const setLiveMotion = useThemeStore((s) => s.setLiveMotion);
   const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
   const customWallpaper = useThemeStore((s) => s.customWallpaper);
   const setCustomWallpaper = useThemeStore((s) => s.setCustomWallpaper);
-  const autoSwitchEnabled = useThemeStore((s) => s.autoSwitchEnabled);
-  const setAutoSwitchEnabled = useThemeStore((s) => s.setAutoSwitchEnabled);
-  const subjectSyncEnabled = useThemeStore((s) => s.subjectSyncEnabled);
-  const setSubjectSyncEnabled = useThemeStore((s) => s.setSubjectSyncEnabled);
 
   const [wallpaperUrl, setWallpaperUrl] = useState(customWallpaper.uri || '');
   const [customThemeVisible, setCustomThemeVisible] = useState(false);
@@ -308,95 +299,6 @@ export default function CustomizationScreen() {
                   </TouchableOpacity>
                 );
               })}
-            </View>
-          </View>
-
-          {/* Ambient Motion & Typography */}
-          <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Ambient Motion, Typography & Density
-            </Text>
-            <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 12 }]}>
-              <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>
-                Ambient Backdrop Style
-              </Text>
-              <View style={styles.chipRow}>
-                {(
-                  [
-                    { id: 'drift', label: 'Soft Drift' },
-                    { id: 'waves', label: 'Flowing Waves' },
-                    { id: 'constellation', label: 'Constellation' },
-                    { id: 'static', label: 'Static' },
-                  ] as { id: LiveMotionPreset; label: string }[]
-                ).map((m) => (
-                  <TouchableOpacity
-                    key={m.id}
-                    onPress={() => setLiveMotion(m.id)}
-                    style={[
-                      styles.optionChip,
-                      {
-                        backgroundColor:
-                          liveMotion === m.id
-                            ? currentTheme.colors.primary
-                            : currentTheme.colors.surfaceLight,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionChipText,
-                        { color: liveMotion === m.id ? '#FFFFFF' : currentTheme.colors.text },
-                      ]}
-                    >
-                      {m.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.chipRow}>
-                {(['compact', 'comfortable', 'relaxed'] as LayoutDensity[]).map((d) => (
-                  <TouchableOpacity
-                    key={d}
-                    onPress={() => setDensity(d)}
-                    style={[
-                      styles.optionChip,
-                      { backgroundColor: density === d ? currentTheme.colors.primary : currentTheme.colors.surfaceLight },
-                    ]}
-                  >
-                    <Text style={[styles.optionChipText, { color: density === d ? '#FFFFFF' : currentTheme.colors.text }]}>
-                      {d.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.chipRow}>
-                {(['system', 'rounded', 'mono', 'dyslexic'] as FontStyle[]).map((f) => (
-                  <TouchableOpacity
-                    key={f}
-                    onPress={() => setFontStyle(f)}
-                    style={[
-                      styles.optionChip,
-                      { backgroundColor: fontStyle === f ? currentTheme.colors.primary : currentTheme.colors.surfaceLight },
-                    ]}
-                  >
-                    <Text style={[styles.optionChipText, { color: fontStyle === f ? '#FFFFFF' : currentTheme.colors.text }]}>
-                      {f}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.switchRow}>
-                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Scheduled Auto Dark/Light</Text>
-                <Switch value={autoSwitchEnabled} onValueChange={setAutoSwitchEnabled} />
-              </View>
-
-              <View style={styles.switchRow}>
-                <Text style={[styles.settingTitle, { color: currentTheme.colors.text }]}>Subject-Synced App Colors</Text>
-                <Switch value={subjectSyncEnabled} onValueChange={setSubjectSyncEnabled} />
-              </View>
             </View>
           </View>
         </View>
