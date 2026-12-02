@@ -5,6 +5,8 @@ import { EffectiveSlot, Subject } from '../../types/timetable';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
 import { useGamificationStore } from '../../stores/useGamificationStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { getRoleLabels } from '../../utils/roleLabels';
 import { formatDisplayTime, timeToMinutes, getCurrentMinutesOfDay } from '../../utils/time';
 import { Badge } from '../common/Badge';
 
@@ -26,6 +28,8 @@ export const SlotCard: React.FC<SlotCardProps> = ({
   onDeletePress,
 }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const user = useAuthStore((s) => s.user);
+  const roleLabels = getRoleLabels(user?.workspaceMode);
   const toggleSlotCompleted = useTimetableStore((s) => s.toggleSlotCompleted);
   const addXp = useGamificationStore((s) => s.addXp);
 
@@ -71,7 +75,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
                 size="sm"
               />
               <Badge
-                label={slot.slotType.toUpperCase()}
+                label={(roleLabels.slotTypeLabels[slot.slotType] || slot.slotType).toUpperCase()}
                 color={currentTheme.colors.textSecondary}
                 variant="subtle"
                 size="sm"
@@ -96,7 +100,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({
               ]}
               numberOfLines={1}
             >
-              {subject?.name || 'Academic Slot'}
+              {subject?.name || roleLabels.slotFallbackName}
             </Text>
           </View>
 

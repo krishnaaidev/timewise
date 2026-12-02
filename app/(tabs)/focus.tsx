@@ -14,11 +14,15 @@ import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { useFocusStore } from '../../src/stores/useFocusStore';
 import { useMusicStore } from '../../src/stores/useMusicStore';
+import { useAuthStore } from '../../src/stores/useAuthStore';
+import { getRoleLabels } from '../../src/utils/roleLabels';
 import { HourglassSvg } from '../../src/components/focus/HourglassSvg';
 import { AmbientSoundType, soundService } from '../../src/services/soundService';
 
 export default function FocusScreen() {
   const currentTheme = useThemeStore((s) => s.currentTheme);
+  const user = useAuthStore((s) => s.user);
+  const roleLabels = getRoleLabels(user?.workspaceMode);
   const subjects = useTimetableStore((s) => s.subjects);
 
   const selectedSubjectId = useFocusStore((s) => s.selectedSubjectId);
@@ -140,9 +144,9 @@ export default function FocusScreen() {
               })}
             </View>
 
-            {/* Subject Color Sync Strip */}
+            {/* Subject / Project Color Sync Strip */}
             <Text style={[styles.sectionLabel, { color: currentTheme.colors.textSecondary }]}>
-              SYNC SAND WITH SUBJECT
+              SYNC SAND WITH {roleLabels.entitySingular.toUpperCase()}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.subjectRow}>
               {subjects.map((sub) => {

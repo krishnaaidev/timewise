@@ -6,6 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useLanguageStore } from '../../src/stores/useLanguageStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
+import { useAuthStore } from '../../src/stores/useAuthStore';
+import { getRoleLabels } from '../../src/utils/roleLabels';
 import { useResponsive } from '../../src/utils/responsive';
 import { MiniHourglass } from '../../src/components/focus/MiniHourglass';
 import { CommandPaletteModal } from '../../src/components/modals/CommandPaletteModal';
@@ -22,6 +24,8 @@ export default function TabsLayout() {
   const isRTL = useLanguageStore((s) => s.isRTL);
   const subjects = useTimetableStore((s) => s.subjects);
   const deleteSubject = useTimetableStore((s) => s.deleteSubject);
+  const user = useAuthStore((s) => s.user);
+  const roleLabels = getRoleLabels(user?.workspaceMode);
   const { isDesktop, isTablet } = useResponsive();
   const { colors } = currentTheme;
 
@@ -129,11 +133,11 @@ export default function TabsLayout() {
               })}
             </View>
 
-            {/* Navbar All Subjects List (Add / Edit / Delete) */}
+            {/* Navbar All Subjects / Projects List (Add / Edit / Delete) */}
             <View style={[styles.subjectSection, { borderTopColor: colors.border }]}>
               <View style={styles.subjectSectionHeader}>
                 <Text style={[styles.subjectSectionTitle, { color: colors.textMuted }]}>
-                  SUBJECTS ({subjects.length})
+                  {roleLabels.entityPlural.toUpperCase()} ({subjects.length})
                 </Text>
                 <TouchableOpacity
                   onPress={() => {
@@ -148,7 +152,7 @@ export default function TabsLayout() {
 
               {subjects.length === 0 ? (
                 <Text style={{ fontSize: 11, color: colors.textMuted, paddingVertical: 6 }}>
-                  No subjects yet. Tap + to add.
+                  No {roleLabels.entityPlural.toLowerCase()} yet. Tap + to add.
                 </Text>
               ) : (
                 <View style={{ gap: 4 }}>

@@ -10,6 +10,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { getRoleLabels } from '../../utils/roleLabels';
 import { Subject } from '../../types/timetable';
 
 interface AddSubjectModalProps {
@@ -32,6 +34,8 @@ const SUBJECT_SWATCHES = [
 export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClose, editingSubject }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const { colors } = currentTheme;
+  const user = useAuthStore((s) => s.user);
+  const roleLabels = getRoleLabels(user?.workspaceMode);
   const addSubject = useTimetableStore((s) => s.addSubject);
   const updateSubject = useTimetableStore((s) => s.updateSubject);
   const deleteSubject = useTimetableStore((s) => s.deleteSubject);
@@ -57,7 +61,7 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
 
   const handleSave = () => {
     if (!name.trim() || !shortCode.trim()) {
-      setError('Enter both a subject name and short code.');
+      setError(`Enter both a ${roleLabels.entitySingular.toLowerCase()} name and short code.`);
       return;
     }
     const payload = {
@@ -88,7 +92,7 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
         <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>
-              {editingSubject ? 'Edit Subject' : 'New Subject'}
+              {editingSubject ? `Edit ${roleLabels.entitySingular}` : `New ${roleLabels.entitySingular}`}
             </Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
@@ -96,11 +100,11 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
           </View>
 
           <View style={styles.body}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Subject name</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{roleLabels.entitySingular} name</Text>
             <TextInput
               value={name}
               onChangeText={setName}
-              placeholder="e.g. Operating Systems"
+              placeholder={roleLabels.entityPlaceholder}
               placeholderTextColor={colors.textMuted}
               style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
             />
@@ -109,7 +113,7 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
             <TextInput
               value={shortCode}
               onChangeText={setShortCode}
-              placeholder="e.g. OS"
+              placeholder={roleLabels.codePlaceholder}
               maxLength={8}
               placeholderTextColor={colors.textMuted}
               style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
@@ -150,7 +154,9 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ visible, onClo
                 onPress={handleSave}
                 style={[styles.saveBtn, { flex: 2, marginTop: 0, backgroundColor: colors.primary }]}
               >
-                <Text style={styles.saveText}>{editingSubject ? 'Update Subject' : 'Create Subject'}</Text>
+                <Text style={styles.saveText}>
+                  {editingSubject ? `Update ${roleLabels.entitySingular}` : `Create ${roleLabels.entitySingular}`}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

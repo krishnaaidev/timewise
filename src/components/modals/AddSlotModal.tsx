@@ -11,6 +11,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useTimetableStore } from '../../stores/useTimetableStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { getRoleLabels } from '../../utils/roleLabels';
 import { RecurringSlot, SlotType } from '../../types/timetable';
 import { getDayName } from '../../utils/time';
 import { AddSubjectModal } from './AddSubjectModal';
@@ -24,6 +26,8 @@ interface AddSlotModalProps {
 export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, editingSlot }) => {
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const { colors } = currentTheme;
+  const user = useAuthStore((s) => s.user);
+  const roleLabels = getRoleLabels(user?.workspaceMode);
   const subjects = useTimetableStore((s) => s.subjects);
   const addRecurringSlot = useTimetableStore((s) => s.addRecurringSlot);
   const updateRecurringSlot = useTimetableStore((s) => s.updateRecurringSlot);
@@ -78,7 +82,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
 
   const handleSave = () => {
     if (!selectedSubjectId) {
-      setError('Create or select a subject first.');
+      setError(`Create or select a ${roleLabels.entitySingular.toLowerCase()} first.`);
       return;
     }
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -120,7 +124,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
         <View style={[styles.modalBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              {editingSlot ? 'Edit Recurring Slot' : 'Add Recurring Slot'}
+              {editingSlot ? roleLabels.slotTitleEdit : roleLabels.slotTitleAdd}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
@@ -159,10 +163,12 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
 
             <View style={styles.subHeaderRow}>
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                Subject
+                {roleLabels.entitySingular}
               </Text>
               <TouchableOpacity onPress={() => setSubjectModalOpen(true)}>
-                <Text style={[styles.newSubLink, { color: colors.primary }]}>+ New subject</Text>
+                <Text style={[styles.newSubLink, { color: colors.primary }]}>
+                  + New {roleLabels.entitySingular.toLowerCase()}
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -172,7 +178,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
                 style={[styles.emptySubBtn, { borderColor: colors.primary, backgroundColor: `${colors.primary}10` }]}
               >
                 <Text style={[styles.emptySubText, { color: colors.primary }]}>
-                  No subjects yet — tap to create your first subject
+                  No {roleLabels.entityPlural.toLowerCase()} yet — tap to create your first {roleLabels.entitySingular.toLowerCase()}
                 </Text>
               </TouchableOpacity>
             ) : (
@@ -254,7 +260,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
                       { color: slotType === type ? '#FFFFFF' : colors.text },
                     ]}
                   >
-                    {type.replace('_', ' ')}
+                    {roleLabels.slotTypeLabels[type] || type.replace('_', ' ')}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -263,7 +269,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
             <View style={styles.twoCol}>
               <View style={styles.col}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                  Room / Lab
+                  {roleLabels.roomLabel}
                 </Text>
                 <TextInput
                   value={room}
@@ -276,7 +282,7 @@ export const AddSlotModal: React.FC<AddSlotModalProps> = ({ visible, onClose, ed
 
               <View style={styles.col}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                  Building
+                  {roleLabels.buildingLabel}
                 </Text>
                 <TextInput
                   value={building}
