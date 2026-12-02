@@ -25,12 +25,14 @@ export default function TabsLayout() {
   const subjects = useTimetableStore((s) => s.subjects);
   const deleteSubject = useTimetableStore((s) => s.deleteSubject);
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
   const roleLabels = getRoleLabels(user?.workspaceMode);
   const { isDesktop, isTablet } = useResponsive();
   const { colors } = currentTheme;
 
   const [paletteVisible, setPaletteVisible] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [subjectModalVisible, setSubjectModalVisible] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
 
@@ -55,8 +57,6 @@ export default function TabsLayout() {
     { name: 'focus', route: '/(tabs)/focus', title: t.hourglass, icon: 'hourglass' },
     { name: 'assistant', route: '/(tabs)/assistant', title: t.aiAssistant, icon: 'sparkles' },
     { name: 'insights', route: '/(tabs)/insights', title: t.insights, icon: 'bar-chart' },
-    { name: 'customization', route: '/(tabs)/customization', title: 'Customize', icon: 'color-palette' },
-    { name: 'profile', route: '/(tabs)/profile', title: t.profile, icon: 'person' },
   ];
 
   return (
@@ -131,6 +131,106 @@ export default function TabsLayout() {
                   </TouchableOpacity>
                 );
               })}
+
+              {/* Settings Dropdown (Profile, Customize & Sign Out) */}
+              <TouchableOpacity
+                onPress={() => setSettingsOpen((v) => !v)}
+                style={[
+                  styles.navItem,
+                  (pathname.includes('profile') || pathname.includes('customization')) && {
+                    backgroundColor: `${colors.primary}20`,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={settingsOpen ? 'settings' : 'settings-outline'}
+                  size={19}
+                  color={
+                    pathname.includes('profile') || pathname.includes('customization')
+                      ? colors.primary
+                      : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.navLabel,
+                    {
+                      flex: 1,
+                      color:
+                        pathname.includes('profile') || pathname.includes('customization')
+                          ? colors.primary
+                          : colors.textSecondary,
+                      fontWeight:
+                        pathname.includes('profile') || pathname.includes('customization')
+                          ? '800'
+                          : '600',
+                    },
+                  ]}
+                >
+                  Settings
+                </Text>
+                <Ionicons
+                  name={settingsOpen ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+
+              {settingsOpen && (
+                <View style={styles.settingsSubmenu}>
+                  <TouchableOpacity
+                    onPress={() => router.push('/(tabs)/profile' as any)}
+                    style={[
+                      styles.subNavItem,
+                      pathname.includes('profile') && { backgroundColor: `${colors.primary}18` },
+                    ]}
+                  >
+                    <Ionicons
+                      name={pathname.includes('profile') ? 'person' : 'person-outline'}
+                      size={16}
+                      color={pathname.includes('profile') ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.subNavLabel,
+                        { color: pathname.includes('profile') ? colors.primary : colors.textSecondary },
+                      ]}
+                    >
+                      Profile
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => router.push('/(tabs)/customization' as any)}
+                    style={[
+                      styles.subNavItem,
+                      pathname.includes('customization') && { backgroundColor: `${colors.primary}18` },
+                    ]}
+                  >
+                    <Ionicons
+                      name={pathname.includes('customization') ? 'color-palette' : 'color-palette-outline'}
+                      size={16}
+                      color={pathname.includes('customization') ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.subNavLabel,
+                        { color: pathname.includes('customization') ? colors.primary : colors.textSecondary },
+                      ]}
+                    >
+                      Customize
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={logout}
+                    style={[styles.subNavItem, { backgroundColor: `${colors.error}12` }]}
+                  >
+                    <Ionicons name="log-out-outline" size={16} color={colors.error} />
+                    <Text style={[styles.subNavLabel, { color: colors.error }]}>Sign out</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
             {/* Navbar All Subjects / Projects List (Add / Edit / Delete) */}
@@ -196,6 +296,16 @@ export default function TabsLayout() {
               )}
             </View>
           </ScrollView>
+
+          {/* Footer inside Navbar / Sidebar */}
+          <View style={[styles.sidebarFooter, { borderTopColor: colors.border }]}>
+            <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+              Made with ❤️ by Suman Krishna
+            </Text>
+            <Text style={[styles.footerVersion, { color: colors.textMuted }]}>
+              TimeWise v0.1.0
+            </Text>
+          </View>
         </View>
       )}
 
@@ -323,13 +433,6 @@ export default function TabsLayout() {
         <MiniHourglass />
         <YouTubeAudioPlayer />
         <WakeWordListener />
-
-        {/* Global Footer */}
-        <View style={[styles.footerBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
-            Made with ❤️ by Suman Krishna · TimeWise v0.1.0
-          </Text>
-        </View>
       </View>
 
       <CommandPaletteModal
@@ -482,15 +585,37 @@ const styles = StyleSheet.create({
   mainArea: {
     flex: 1,
   },
-  footerBar: {
-    borderTopWidth: 1,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+  settingsSubmenu: {
+    paddingLeft: 14,
+    gap: 4,
+    marginTop: 2,
+  },
+  subNavItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  subNavLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  sidebarFooter: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    marginTop: 8,
+    alignItems: 'center',
+    gap: 2,
   },
   footerText: {
     fontSize: 11,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  footerVersion: {
+    fontSize: 10,
+    fontWeight: '500',
   },
 });
