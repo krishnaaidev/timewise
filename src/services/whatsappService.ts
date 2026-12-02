@@ -15,6 +15,8 @@ export function buildDailyScheduleWhatsAppText(
       ? 'Office Schedule'
       : mode === 'school'
       ? 'School Timetable'
+      : mode === 'competitive'
+      ? 'Exam Prep Timetable'
       : 'College Timetable';
 
   const header = `*TimeWise ${modeLabel}* (${dateStr})\nHi ${userName || 'there'}, here is your schedule:\n`;

@@ -76,6 +76,16 @@ export default function HomeScreen() {
       step1: 'Add your projects',
       step2: 'Add weekly work & meeting slots',
     },
+    competitive: {
+      roleName: 'Exam / Gap Prep',
+      itemLabel: 'Prep Slots Today',
+      addLabel: 'Add Subject',
+      subjectCount: 'Subjects',
+      examTitle: 'Target Exam & Mock Schedule',
+      setupDesc: 'Your Exam Prep workspace starts blank (SSC, Bank, Railway, UPSC, GATE, JEE, NEET). Add your subjects, schedule mock tests & revision blocks, and stay locked in.',
+      step1: 'Add your exam subjects',
+      step2: 'Add mock test & study slots',
+    },
   }[workspaceMode];
 
   const todayStr = getTodayDateString();

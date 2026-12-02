@@ -414,8 +414,10 @@ export function parseNaturalLanguageCommand(
   };
 }
 
+import { WorkspaceMode } from '../types/auth';
+
 export function getPersonalizedSuggestions(
-  role: 'college' | 'school' | 'office',
+  role: WorkspaceMode,
   subjects: Subject[],
   todaySlots: EffectiveSlot[]
 ): string[] {
@@ -428,6 +430,16 @@ export function getPersonalizedSuggestions(
       `Delay ${firstSub} by 1 hour`,
       'Share schedule on WhatsApp',
       'Play Lo-Fi chill song',
+    ];
+  }
+
+  if (role === 'competitive') {
+    return [
+      "What's my schedule today?",
+      'Make a study plan',
+      'Start 50 min focus',
+      'Play Lo-Fi Rain',
+      'Share schedule on WhatsApp',
     ];
   }
 

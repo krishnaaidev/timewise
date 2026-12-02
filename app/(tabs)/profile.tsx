@@ -19,6 +19,7 @@ import { VOICE_LANGUAGES } from '../../src/services/aiAssistant';
 import { notificationService } from '../../src/services/notificationService';
 import { syncService } from '../../src/services/syncService';
 import { WorkspaceMode } from '../../src/types/auth';
+import { getRoleLabels } from '../../src/utils/roleLabels';
 import { buildDailyScheduleWhatsAppText, openWhatsAppShare } from '../../src/services/whatsappService';
 import { getTodayDateString } from '../../src/utils/time';
 
@@ -51,6 +52,7 @@ export default function ProfileScreen() {
   const [syncMessage, setSyncMessage] = useState('');
 
   const workspaceMode: WorkspaceMode = user?.workspaceMode || 'college';
+  const roleLabels = getRoleLabels(workspaceMode);
 
   const handleSaveProfile = async () => {
     await updateProfile({ fullName, institution, semester });
@@ -159,14 +161,14 @@ export default function ProfileScreen() {
                     <TextInput
                       value={institution}
                       onChangeText={setInstitution}
-                      placeholder="Institution"
+                      placeholder={roleLabels.profileField1Placeholder}
                       placeholderTextColor={currentTheme.colors.textMuted}
                       style={[styles.input, { color: currentTheme.colors.text, borderColor: currentTheme.colors.border, marginTop: 4 }]}
                     />
                     <TextInput
                       value={semester}
                       onChangeText={setSemester}
-                      placeholder="Semester"
+                      placeholder={roleLabels.profileField2Placeholder}
                       placeholderTextColor={currentTheme.colors.textMuted}
                       style={[styles.input, { color: currentTheme.colors.text, borderColor: currentTheme.colors.border, marginTop: 4 }]}
                     />
@@ -175,9 +177,13 @@ export default function ProfileScreen() {
                   <>
                     <Text style={[styles.userName, { color: currentTheme.colors.text }]}>{user?.fullName}</Text>
                     <Text style={[styles.userEmail, { color: currentTheme.colors.textSecondary }]}>{user?.email}</Text>
-                    {(user?.institution || user?.semester) && (
+                    {(user?.institution || user?.semester) ? (
                       <Text style={[styles.userDetails, { color: currentTheme.colors.primary }]}>
                         {[user?.institution, user?.semester].filter(Boolean).join(' · ')}
+                      </Text>
+                    ) : (
+                      <Text style={[styles.userDetails, { color: currentTheme.colors.textMuted }]}>
+                        {roleLabels.profileField1Placeholder} · {roleLabels.profileField2Placeholder}
                       </Text>
                     )}
                   </>
@@ -197,7 +203,7 @@ export default function ProfileScreen() {
           {/* Workspace Role & Customization Shortcut */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: currentTheme.colors.text }]}>
-              Workspace Mode (College / School / Office)
+              Workspace Mode (College / School / Office / Exam Prep)
             </Text>
             <View style={[styles.card, { backgroundColor: currentTheme.colors.surface, borderColor: currentTheme.colors.border, gap: 12 }]}>
               <View style={styles.chipRow}>
@@ -205,6 +211,7 @@ export default function ProfileScreen() {
                   { id: 'college', label: 'College Student' },
                   { id: 'school', label: 'School Student' },
                   { id: 'office', label: 'Office Work' },
+                  { id: 'competitive', label: 'Exam / Gap Prep (SSC / UPSC / GATE / JEE / NEET)' },
                 ] as { id: WorkspaceMode; label: string }[]).map((m) => (
                   <TouchableOpacity
                     key={m.id}

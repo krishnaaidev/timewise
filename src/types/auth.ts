@@ -1,4 +1,4 @@
-export type WorkspaceMode = 'college' | 'school' | 'office';
+export type WorkspaceMode = 'college' | 'school' | 'office' | 'competitive';
 
 export interface UserProfile {
   id: string;
