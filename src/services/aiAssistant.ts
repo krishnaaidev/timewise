@@ -33,6 +33,8 @@ export interface AiResponse {
   freeSlots?: { startTime: string; endTime: string; durationMins: number }[];
   themeSuggestion?: string;
   playSongQuery?: string;
+  startFocusAction?: { durationMinutes: number; subjectId: string; subjectName: string };
+  shareWhatsAppAction?: boolean;
 }
 
 const MOTIVATIONAL_QUOTES = [
@@ -317,8 +319,97 @@ export function parseNaturalLanguageCommand(
     };
   }
 
+  // 6. Schedule Summary (Today / Tomorrow)
+  if (
+    lower.includes('schedule') ||
+    lower.includes('timetable') ||
+    lower.includes('kya hai aaj') ||
+    lower.includes('aaj ki class') ||
+    lower.includes('next class')
+  ) {
+    const schedule = getScheduleForDate(targetDate);
+    const slots = schedule.slots;
+    if (slots.length === 0) {
+      return {
+        text: `You have **0 sessions** scheduled for **${targetDate}**. Want me to suggest a study plan or add a focus block?`,
+        emotion: 'happy',
+      };
+    }
+    const lines = slots.map((s, idx) => {
+      const sub = subjects.find((x) => x.id === s.subjectId);
+      const status = s.isCompleted ? ' (Done)' : '';
+      return `${idx + 1}. **${sub?.name || 'Session'}** — ${formatDisplayTime(s.startTime)} to ${formatDisplayTime(s.endTime)}${status}`;
+    });
+    return {
+      text: `Here is your schedule for **${targetDate}** (${slots.length} sessions):\n${lines.join('\n')}`,
+      emotion: 'happy',
+    };
+  }
+
+  // 7. Start Focus / Pomodoro Timer via AI
+  if (lower.includes('start focus') || lower.includes('pomodoro') || lower.includes('focus timer') || lower.includes('padhai shuru')) {
+    const minsMatch = lower.match(/(\d+)\s*(?:min|minute|mins)/);
+    const mins = minsMatch ? Math.min(120, Math.max(5, parseInt(minsMatch[1], 10))) : 25;
+    const matchedSub =
+      subjects.find(
+        (sub) =>
+          lower.includes(sub.shortCode.toLowerCase()) ||
+          lower.includes(sub.name.toLowerCase())
+      ) || subjects[0];
+
+    return {
+      text: `Starting a **${mins}-minute** Hourglass Focus session${matchedSub ? ` for **${matchedSub.name}**` : ''}! Lock in and crush it!`,
+      emotion: 'encouraging',
+      startFocusAction: {
+        durationMinutes: mins,
+        subjectId: matchedSub?.id || '',
+        subjectName: matchedSub?.name || 'Deep Focus',
+      },
+    };
+  }
+
+  // 8. Share Schedule on WhatsApp via AI
+  if (lower.includes('whatsapp') || lower.includes('share schedule') || lower.includes('bhejo')) {
+    return {
+      text: `Opening WhatsApp with your formatted **${targetDate}** schedule ready to send!`,
+      emotion: 'happy',
+      shareWhatsAppAction: true,
+    };
+  }
+
+  // 9. Smart Study Plan / Exam Prep Generator
+  if (lower.includes('study plan') || lower.includes('exam prep') || lower.includes('plan my')) {
+    const schedule = getScheduleForDate(targetDate);
+    const free = suggestFreeSlots(schedule.slots, 45);
+    const topSubjects = subjects.slice(0, 3);
+    if (topSubjects.length === 0) {
+      return {
+        text: 'Add a few subjects in the sidebar first, and I will build a custom time-blocked study plan for you!',
+        emotion: 'encouraging',
+      };
+    }
+    const planLines = topSubjects.map((sub, i) => {
+      const slot = free[i];
+      const when = slot ? `${formatDisplayTime(slot.startTime)} – ${formatDisplayTime(slot.endTime)}` : 'Evening 25m Pomodoro';
+      return `• **${sub.name}**: ${when} (Active Recall + 5m Recap)`;
+    });
+    return {
+      text: `Here is your personalized **Study Plan** for **${targetDate}**:\n${planLines.join('\n')}`,
+      emotion: 'happy',
+      freeSlots: free,
+    };
+  }
+
+  // 10. Focus / Stress / Motivation Coaching
+  if (lower.includes('focus') || lower.includes('stress') || lower.includes('tired') || lower.includes('procrastinat')) {
+    return {
+      text: 'Try the **5-Minute Rule**: tell yourself you will study for just 5 minutes with Lo-Fi Rain on in Hourglass Focus. Once you start, momentum takes over!',
+      emotion: 'encouraging',
+    };
+  }
+
   return {
-    text: `I can help manage your schedule! Try saying:\n• "Kal viva 2 ghante delay hai"\n• "Cancel DAA today"\n• "Find free slots today"\n• "Add extra AI study session tomorrow"`,
+    text: `I can help manage your day! Try asking:\n• "What's my schedule today?"\n• "Make a study plan"\n• "Start 25 min focus"\n• "Play Kesariya song"\n• "Share schedule on WhatsApp"`,
     emotion: 'encouraging',
   };
 }
@@ -329,34 +420,33 @@ export function getPersonalizedSuggestions(
   todaySlots: EffectiveSlot[]
 ): string[] {
   const firstSub = subjects[0]?.shortCode || (role === 'office' ? 'Standup' : 'Maths');
-  const secondSub = subjects[1]?.shortCode || (role === 'office' ? 'Deep Work' : 'Science');
 
   if (role === 'office') {
     return [
+      "What's my schedule today?",
+      'Start 25 min focus',
       `Delay ${firstSub} by 1 hour`,
-      'Find free slots today',
-      `Add extra ${secondSub} session tomorrow`,
+      'Share schedule on WhatsApp',
       'Play Lo-Fi chill song',
-      'Switch to Batman theme',
     ];
   }
 
   if (role === 'school') {
     return [
-      `Cancel ${firstSub} today`,
-      'Find free slots today',
-      `Add extra ${secondSub} session tomorrow`,
+      "What's my schedule today?",
+      'Make a study plan',
+      'Start 25 min focus',
       'Play Kesariya song',
-      'Switch to Doraemon theme',
+      'Share schedule on WhatsApp',
     ];
   }
 
   return [
-    todaySlots.length > 0 ? `Delay ${firstSub} by 1 hour` : 'Find free slots today',
+    todaySlots.length > 0 ? "What's my schedule today?" : 'Make a study plan',
+    'Start 25 min focus',
     'Kal viva 2 ghante delay hai',
-    `Cancel ${firstSub} today`,
     'Play Kesariya song',
-    'Switch to Spider-Man theme',
+    'Share schedule on WhatsApp',
   ];
 }
 

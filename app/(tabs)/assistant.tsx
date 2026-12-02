@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,12 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useThemeStore } from '../../src/stores/useThemeStore';
 import { useTimetableStore } from '../../src/stores/useTimetableStore';
 import { useAuthStore } from '../../src/stores/useAuthStore';
 import { useMusicStore } from '../../src/stores/useMusicStore';
+import { useFocusStore } from '../../src/stores/useFocusStore';
 import {
   getPersonalizedSuggestions,
   parseNaturalLanguageCommand,
@@ -23,7 +24,8 @@ import {
   VOICE_LANGUAGES,
   VoicePersonality,
 } from '../../src/services/aiAssistant';
-import { getTodayDateString } from '../../src/utils/time';
+import { buildDailyScheduleWhatsAppText, openWhatsAppShare } from '../../src/services/whatsappService';
+import { formatDisplayTime, getTodayDateString } from '../../src/utils/time';
 import { soundService } from '../../src/services/soundService';
 
 interface ChatMessage {
@@ -33,9 +35,14 @@ interface ChatMessage {
   emotion?: string;
   proposedChange?: ProposedScheduleChange;
   confirmed?: boolean;
+  startFocusAction?: { durationMinutes: number; subjectId: string; subjectName: string };
+  shareWhatsAppAction?: boolean;
+  freeSlots?: { startTime: string; endTime: string; durationMins: number }[];
 }
 
 export default function AssistantScreen() {
+  const router = useRouter();
+  const scrollRef = useRef<ScrollView>(null);
   const params = useLocalSearchParams<{ voicePrompt?: string }>();
   const currentTheme = useThemeStore((s) => s.currentTheme);
   const applyCharacterLiveTheme = useThemeStore((s) => s.applyCharacterLiveTheme);
@@ -45,6 +52,7 @@ export default function AssistantScreen() {
   const createException = useTimetableStore((s) => s.createException);
   const playSong = useMusicStore((s) => s.playSong);
   const stopSong = useMusicStore((s) => s.stopSong);
+  const startTimer = useFocusStore((s) => s.startTimer);
 
   const [input, setInput] = useState('');
   const [personality, setPersonality] = useState<VoicePersonality>('supportive');
@@ -91,17 +99,41 @@ export default function AssistantScreen() {
       }
     }
 
+    if (aiRes.startFocusAction) {
+      startTimer(aiRes.startFocusAction.durationMinutes * 60, aiRes.startFocusAction.subjectId);
+    }
+
+    if (aiRes.shareWhatsAppAction) {
+      const todayStr = getTodayDateString();
+      const sched = getScheduleForDate(todayStr);
+      const msg = buildDailyScheduleWhatsAppText(
+        user?.fullName || 'User',
+        user?.workspaceMode || 'college',
+        todayStr,
+        sched.slots,
+        subjects
+      );
+      openWhatsAppShare(user?.whatsappNumber, msg);
+    }
+
     const aiMsg: ChatMessage = {
       id: `a-${Date.now() + 1}`,
       sender: 'ai',
       text: aiRes.text,
       emotion: aiRes.emotion,
       proposedChange: aiRes.proposedChange,
+      startFocusAction: aiRes.startFocusAction,
+      shareWhatsAppAction: aiRes.shareWhatsAppAction,
+      freeSlots: aiRes.freeSlots,
     };
 
     setMessages((prev) => [...prev, userMsg, aiMsg]);
     if (!textOverride) setInput('');
     soundService.triggerHaptic('light');
+
+    setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }, 80);
 
     if (voiceEnabled) {
       speakText(aiRes.text, personality, voiceLang);
@@ -172,32 +204,61 @@ export default function AssistantScreen() {
           </View>
           <View>
             <Text style={[styles.title, { color: currentTheme.colors.text }]}>
-              AI & Voice Assistant
+              TimeWise AI Buddy
             </Text>
             <Text style={[styles.subtitle, { color: currentTheme.colors.textSecondary }]}>
-              Hinglish + English • Safe Diff Previews
+              {(user?.workspaceMode || 'college').toUpperCase()} MODE • {subjects.length} Subjects • {todaySchedule.slots.length} Today
             </Text>
           </View>
         </View>
 
-        <TouchableOpacity
-          onPress={() => setVoiceEnabled(!voiceEnabled)}
-          style={[
-            styles.voiceToggle,
-            {
-              backgroundColor: voiceEnabled
-                ? `${currentTheme.colors.primary}22`
-                : currentTheme.colors.surfaceLight,
-              borderColor: currentTheme.colors.border,
-            },
-          ]}
-        >
-          <Ionicons
-            name={voiceEnabled ? 'volume-high' : 'volume-mute'}
-            size={18}
-            color={voiceEnabled ? currentTheme.colors.primary : currentTheme.colors.textMuted}
-          />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TouchableOpacity
+            onPress={() =>
+              setMessages([
+                {
+                  id: `welcome-${Date.now()}`,
+                  sender: 'ai',
+                  text: 'Chat cleared! Ask me about your schedule, study plan, focus timer, or play any song.',
+                  emotion: 'happy',
+                },
+              ])
+            }
+            style={[
+              styles.voiceToggle,
+              {
+                backgroundColor: currentTheme.colors.surfaceLight,
+                borderColor: currentTheme.colors.border,
+              },
+            ]}
+          >
+            <Ionicons name="trash-outline" size={16} color={currentTheme.colors.textSecondary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              if (voiceEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+              }
+              setVoiceEnabled(!voiceEnabled);
+            }}
+            style={[
+              styles.voiceToggle,
+              {
+                backgroundColor: voiceEnabled
+                  ? `${currentTheme.colors.primary}22`
+                  : currentTheme.colors.surfaceLight,
+                borderColor: currentTheme.colors.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name={voiceEnabled ? 'volume-high' : 'volume-mute'}
+              size={18}
+              color={voiceEnabled ? currentTheme.colors.primary : currentTheme.colors.textMuted}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Voice Personality & Multi-Language Selector */}
@@ -253,7 +314,7 @@ export default function AssistantScreen() {
       </View>
 
       {/* Chat Messages */}
-      <ScrollView contentContainerStyle={styles.chatScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.chatScroll} showsVerticalScrollIndicator={false}>
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
           return (
@@ -319,6 +380,68 @@ export default function AssistantScreen() {
                       <Text style={styles.confirmBtnText}>Confirm & Apply Exception</Text>
                     </TouchableOpacity>
                   )}
+                </View>
+              )}
+
+              {/* Interactive Focus Timer Action Card */}
+              {msg.startFocusAction && (
+                <TouchableOpacity
+                  onPress={() => router.push('/(tabs)/focus')}
+                  style={[styles.confirmBtn, { backgroundColor: currentTheme.colors.primary, marginTop: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}
+                >
+                  <Ionicons name="hourglass-outline" size={15} color="#FFFFFF" />
+                  <Text style={styles.confirmBtnText}>
+                    Open Hourglass ({msg.startFocusAction.durationMinutes}m) →
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Interactive WhatsApp Share Card */}
+              {msg.shareWhatsAppAction && (
+                <TouchableOpacity
+                  onPress={() => {
+                    const todayStr = getTodayDateString();
+                    const sched = getScheduleForDate(todayStr);
+                    const text = buildDailyScheduleWhatsAppText(
+                      user?.fullName || 'User',
+                      user?.workspaceMode || 'college',
+                      todayStr,
+                      sched.slots,
+                      subjects
+                    );
+                    openWhatsAppShare(user?.whatsappNumber, text);
+                  }}
+                  style={[styles.confirmBtn, { backgroundColor: '#16A34A', marginTop: 10, flexDirection: 'row', justifyContent: 'center', gap: 6 }]}
+                >
+                  <Ionicons name="logo-whatsapp" size={15} color="#FFFFFF" />
+                  <Text style={styles.confirmBtnText}>Send Schedule on WhatsApp</Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Interactive Free Slot Chips */}
+              {msg.freeSlots && msg.freeSlots.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                  {msg.freeSlots.slice(0, 3).map((fs, i) => (
+                    <TouchableOpacity
+                      key={i}
+                      onPress={() => {
+                        startTimer(25 * 60, subjects[0]?.id);
+                        router.push('/(tabs)/focus');
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                        backgroundColor: `${currentTheme.colors.primary}18`,
+                        borderWidth: 1,
+                        borderColor: currentTheme.colors.primary,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: currentTheme.colors.primary }}>
+                        Focus {formatDisplayTime(fs.startTime)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
                 </View>
               )}
             </View>
