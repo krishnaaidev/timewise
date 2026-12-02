@@ -21,6 +21,7 @@ import { LANGUAGES } from '../../src/i18n/translations';
 import { notificationService } from '../../src/services/notificationService';
 import { syncService } from '../../src/services/syncService';
 import { CustomThemeModal } from '../../src/components/modals/CustomThemeModal';
+import { CharacterThemeBadge } from '../../src/components/common/CharacterThemeBadge';
 import { useResponsive } from '../../src/utils/responsive';
 
 export default function ProfileScreen() {
@@ -243,9 +244,12 @@ export default function ProfileScreen() {
                       },
                     ]}
                   >
-                    <View style={styles.themePreviewRow}>
-                      <View style={[styles.colorBlock, { backgroundColor: ct.primary }]} />
-                      <View style={[styles.colorBlock, { backgroundColor: ct.accent }]} />
+                    <View style={styles.charTileHeader}>
+                      <CharacterThemeBadge id={ct.id} />
+                      <View style={styles.themePreviewRow}>
+                        <View style={[styles.colorBlock, { backgroundColor: ct.primary }]} />
+                        <View style={[styles.colorBlock, { backgroundColor: ct.accent }]} />
+                      </View>
                     </View>
                     <Text
                       style={[
@@ -672,6 +676,7 @@ const styles = StyleSheet.create({
   sectionSubtitle: { fontSize: 12, marginBottom: 10 },
   themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   themeTile: { borderRadius: 8, padding: 12, position: 'relative' },
+  charTileHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   themePreviewRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   colorBlock: { width: 14, height: 14, borderRadius: 7 },
   themeName: { fontSize: 12 },
